@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 - 2026-11-30
+
+### Fixed
+- **Text in a page was blurry whenever a side of the window did not divide by the GUI Scale.** The page was rendered at the window's size but drawn across the GUI's, which the game rounds up to whole GUI-Scale steps, so the picture was stretched by a pixel or two and every pixel of it resampled. A maximised window usually happened to divide evenly and looked fine; a smaller one did not, and a pixel font became hard to read. The browser is now sized to the GUI, so the page reaches the screen pixel for pixel at any window size. ([#42](https://github.com/mc-webgui/webgui/issues/42))
+- **Coloured fringes around text.** Chromium smoothed text for an LCD panel's subpixels, which in a texture drawn over the game shows up as red and blue edges on every letter. Text is now smoothed in grey. A page could not turn this off itself: `-webkit-font-smoothing` only works on macOS.
+
 ## 2.0.0 - 2026-10-13
 
 A major version for one reason: WebGUI no longer depends on another mod. Nothing in the page

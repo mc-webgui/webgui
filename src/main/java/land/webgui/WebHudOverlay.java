@@ -373,10 +373,11 @@ public final class WebHudOverlay {
         }
     }
 
-    // Browser view size = physical framebuffer px; page zoom keeps the CSS viewport logical.
+    // Browser view size = the GUI's size in physical px; page zoom keeps the CSS viewport logical.
     private static int[] browserViewSize(Minecraft client) {
         var window = client.getWindow();
-        return WebViewLayout.browserSize(window.getWidth(), window.getHeight());
+        return WebViewLayout.browserSize(
+                window.getGuiScaledWidth(), window.getGuiScaledHeight(), window.getGuiScale());
     }
 
     private static void notifyMcefMissing(Minecraft client) {

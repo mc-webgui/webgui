@@ -26,11 +26,17 @@ public final class BrowserBoot {
      * owns the command line and does not expose it leaves no other way in. They raster on the
      * GPU even though the browser draws off-screen, and stop the page being paced by the
      * monitor's refresh — which it must not be, since nothing here is on a monitor.
+     *
+     * <p>Text is smoothed in grey rather than per subpixel. ClearType-style smoothing tunes each
+     * glyph to the stripes of one particular LCD panel; in a texture drawn over the game it is
+     * just red and blue fringes around every letter, and a pixel font loses its edges to them.
+     * A page cannot turn it off itself — {@code -webkit-font-smoothing} only works on macOS.
      */
     private static final List<String> CHROMIUM_FLAGS = List.of(
             "--enable-gpu-rasterization",
             "--enable-oop-rasterization",
-            "--disable-gpu-vsync");
+            "--disable-gpu-vsync",
+            "--disable-lcd-text");
 
     private static volatile boolean started;
 

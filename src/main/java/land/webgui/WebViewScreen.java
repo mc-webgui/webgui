@@ -76,10 +76,11 @@ public class WebViewScreen extends Screen {
         return x >= 0 && y >= 0 && x < this.width && y < this.height;
     }
 
-    // Browser view size in logical window points, independent of the GUI Scale setting.
+    // Browser view size = the GUI's size in physical px; page zoom keeps the CSS viewport logical.
     private int[] browserViewSize() {
         var window = this.minecraft.getWindow();
-        return WebViewLayout.browserSize(window.getWidth(), window.getHeight());
+        return WebViewLayout.browserSize(
+                window.getGuiScaledWidth(), window.getGuiScaledHeight(), window.getGuiScale());
     }
 
     private int browserLocalMouseX(double x) {
