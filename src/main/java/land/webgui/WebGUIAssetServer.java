@@ -44,6 +44,13 @@ public final class WebGUIAssetServer {
     private static volatile HttpServer server;
     private static volatile int port;
     private static volatile String sessionToken = "";
+    /**
+     * Guards the game's own resources. Minted once per game rather than per server: they are
+     * the player's, not a server's, and pages in the main menu want them too.
+     */
+    private static volatile String gameToken = "";
+    /** A texture is kilobytes; nothing a page should ask for comes close to this. */
+    private static final int MAX_GAME_ASSET_BYTES = 16 * 1024 * 1024;
     /** Paths already reported as missing, so one broken build logs each name once. */
     private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -77,6 +84,28 @@ public final class WebGUIAssetServer {
         if (sessionToken.isEmpty()) {
             rotateToken();
         }
+        ensureBound();
+    }
+
+    /**
+     * Where the game's own resources are served, ending in a slash: append
+     * {@code namespace/path}, e.g. {@code minecraft/textures/item/diamond.png}. They come from
+     * the resource packs the player has enabled, so a page shows what the game shows.
+     *
+     * <p>Starts the page server if it is not up, which is why this is asked for only as a
+     * page opens. Empty if no port could be had.
+     */
+    public static synchronized String gameAssetsBase() {
+        if (gameToken.isEmpty()) {
+            byte[] raw = new byte[16];
+            RANDOM.nextBytes(raw);
+            gameToken = HexFormat.of().formatHex(raw);
+        }
+        ensureBound();
+        return server == null ? "" : origin() + "/" + gameToken + "/game/";
+    }
+
+    private static void ensureBound() {
         if (server != null) {
             return;
         }
@@ -112,7 +141,7 @@ public final class WebGUIAssetServer {
                 started.start();
                 server = started;
                 port = candidate;
-                WebGUIMod.LOGGER.info("webgui: serving the server's pages at {}", origin());
+                WebGUIMod.LOGGER.info("webgui: page server listening at {}", origin());
                 return;
             } catch (IOException e) {
                 // Port taken - most likely a second instance of the game on this machine.
@@ -206,6 +235,11 @@ public final class WebGUIAssetServer {
                 respond(exchange, 404, "text/plain; charset=utf-8", "No favicon".getBytes(StandardCharsets.UTF_8), null, false);
                 return;
             }
+            String game = gameToken;
+            if (!game.isEmpty() && raw.startsWith("/" + game + "/game/")) {
+                serveGameAsset(exchange, raw.substring(game.length() + 7), "HEAD".equals(method));
+                return;
+            }
             if (token.isEmpty() || !raw.startsWith(prefix)) {
                 // Either nothing is connected, or this is a stale page from the last
                 // server. Both are "not yours to read", and both are a 404 rather than a
@@ -264,6 +298,50 @@ public final class WebGUIAssetServer {
             WebGUIMod.LOGGER.warn("webgui: page request failed for {}: {}",
                     exchange.getRequestURI(), e.toString());
         }
+    }
+
+    /**
+     * One file from the game's resources, {@code namespace/path}, as the enabled resource
+     * packs have it.
+     *
+     * <p>Only what a resource identifier can name, so nothing outside the packs is reachable:
+     * the identifier refuses anything but lower-case letters, digits and {@code /._-}, and a
+     * dot segment is refused here before it gets that far.
+     */
+    private static void serveGameAsset(HttpExchange exchange, String rest, boolean headOnly) throws IOException {
+        int slash = rest.indexOf('/');
+        String namespace = slash > 0 ? rest.substring(0, slash) : "";
+        String path = slash > 0 ? rest.substring(slash + 1) : "";
+        boolean dotSegment = false;
+        for (String segment : path.split("/")) {
+            dotSegment |= segment.equals(".") || segment.equals("..") || segment.isEmpty();
+        }
+        //? if >=1.21.5 {
+        net.minecraft.resources.Identifier id = namespace.isEmpty() || dotSegment ? null
+                : net.minecraft.resources.Identifier.tryBuild(namespace, path);
+        //? } else {
+        /*net.minecraft.resources.ResourceLocation id = namespace.isEmpty() || dotSegment ? null
+                : net.minecraft.resources.ResourceLocation.tryBuild(namespace, path);
+        *///? }
+        var resource = id == null ? java.util.Optional.<net.minecraft.server.packs.resources.Resource>empty()
+                : net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(id);
+        if (resource.isEmpty()) {
+            respond(exchange, 404, "text/plain; charset=utf-8",
+                    ("No such game resource: " + rest).getBytes(StandardCharsets.UTF_8), null, false);
+            return;
+        }
+        byte[] bytes;
+        try (var in = resource.get().open()) {
+            bytes = in.readNBytes(MAX_GAME_ASSET_BYTES + 1);
+        }
+        if (bytes.length > MAX_GAME_ASSET_BYTES) {
+            respond(exchange, 413, "text/plain; charset=utf-8",
+                    ("Too large to serve: " + rest).getBytes(StandardCharsets.UTF_8), null, false);
+            return;
+        }
+        // No ETag: switching resource packs changes the bytes behind the same name, and
+        // no-cache with nothing to validate against means the next request simply asks.
+        respond(exchange, 200, WebviewAssetStore.contentTypeFor(path), bytes, null, headOnly);
     }
 
     /**

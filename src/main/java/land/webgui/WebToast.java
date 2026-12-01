@@ -105,7 +105,8 @@ public final class WebToast implements Toast {
                 item(text(spec, "icon")),
                 millis);
         Minecraft mc = Minecraft.getInstance();
-        //? if >=26 {
+        // 26.2 moved the toast manager from Minecraft into Gui.
+        //? if >26.1.2 {
         /*mc.gui.toastManager().addToast(toast);
         *///? } else if >=1.21.5 {
         mc.getToastManager().addToast(toast);

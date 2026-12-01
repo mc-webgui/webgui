@@ -20,6 +20,7 @@ public final class WebviewScriptInject {
         // Encoded rather than interpolated: it is a URL built at runtime, and a quote in
         // it would turn this whole script into a syntax error at the worst moment.
         String base = GSON.toJson(assetsBase == null ? "" : assetsBase);
+        String gameAssets = GSON.toJson(WebGUIAssetServer.gameAssetsBase());
         return """
                 (function () {
                   if (typeof window.webgui === 'undefined') window.webgui = {};
@@ -29,7 +30,10 @@ public final class WebviewScriptInject {
                   // Whether this page is the HUD overlay rather than a full screen. A HUD
                   // is sized for glanceable content, so a page worth writing for both
                   // needs to know which one it is in.
-                  window.webgui.isHud = %s;""".formatted(base, hudMode) + """
+                  window.webgui.isHud = %s;
+                  // The game's own resources, as the player's resource packs have them:
+                  // gameAssets + 'minecraft/textures/item/diamond.png'.
+                  window.webgui.gameAssets = %s;""".formatted(base, hudMode, gameAssets) + """
 
                   // webgui://whatever.html, as a link a page can actually click.
                   //
