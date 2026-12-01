@@ -333,7 +333,7 @@ public final class WebviewNetworking {
                 || !ServerPlayNetworking.canSend(player, WebviewPayloads.WebviewAssetManifestS2CPayload.TYPE)) {
             return;
         }
-        land.webgui.server.WebviewAssetStore store = land.webgui.server.WebviewAssets.store();
+        land.webgui.protocol.AssetStore store = land.webgui.server.WebviewAssets.store();
         ServerPlayNetworking.send(player,
                 new WebviewPayloads.WebviewAssetManifestS2CPayload(store.revision(), store.toManifest()));
         //? } else {
@@ -341,7 +341,7 @@ public final class WebviewNetworking {
                 || !ServerPlayNetworking.canSend(player, WebviewPayloads.ASSET_MANIFEST_CHANNEL)) {
             return;
         }
-        land.webgui.server.WebviewAssetStore store = land.webgui.server.WebviewAssets.store();
+        land.webgui.protocol.AssetStore store = land.webgui.server.WebviewAssets.store();
         FriendlyByteBuf buf = PacketByteBufs.create();
         buf.writeUtf(store.revision(), WebviewPayloads.MAX_VERSION_LENGTH);
         buf.writeUtf(store.toManifest(), WebviewPayloads.MAX_MANIFEST_LENGTH);
@@ -357,7 +357,7 @@ public final class WebviewNetworking {
      * missing file.
      */
     public static void serveAsset(ServerPlayer player, String requested) {
-        String path = land.webgui.server.WebviewAssetStore.normalizeRequest(requested);
+        String path = land.webgui.protocol.AssetStore.normalizeRequest(requested);
         java.util.List<byte[]> chunks = land.webgui.server.WebviewAssets.chunksFor(
                 player.getUUID(), player.getName().getString(), path);
 
@@ -503,7 +503,7 @@ public final class WebviewNetworking {
                 || !player.connection.hasChannel(WebviewPayloads.WebviewAssetManifestS2CPayload.TYPE)) {
             return;
         }
-        land.webgui.server.WebviewAssetStore store = land.webgui.server.WebviewAssets.store();
+        land.webgui.protocol.AssetStore store = land.webgui.server.WebviewAssets.store();
         PacketDistributor.sendToPlayer(player,
                 new WebviewPayloads.WebviewAssetManifestS2CPayload(store.revision(), store.toManifest()));
     }
@@ -512,7 +512,7 @@ public final class WebviewNetworking {
     // has a browser request parked on this, and a page that hangs forever is far worse to
     // diagnose than one that reports a missing file.
     public static void serveAsset(ServerPlayer player, String requested) {
-        String path = land.webgui.server.WebviewAssetStore.normalizeRequest(requested);
+        String path = land.webgui.protocol.AssetStore.normalizeRequest(requested);
         java.util.List<byte[]> chunks = land.webgui.server.WebviewAssets.chunksFor(
                 player.getUUID(), player.getName().getString(), path);
 

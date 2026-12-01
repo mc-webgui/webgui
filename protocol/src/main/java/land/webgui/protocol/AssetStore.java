@@ -1,4 +1,4 @@
-package land.webgui.server;
+package land.webgui.protocol;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,7 +22,7 @@ import java.util.Map;
  *
  * The point is to remove the one thing standing between a server owner and any of
  * this: today they need a domain, a host and a deploy pipeline before they can change
- * a button. Here they drop files in {@code config/webgui/web/} and the mod ships them
+ * a button. Here they drop files in the server's pages directory and the server side ships them
  * down the connection the player is already on — no port to open, nothing to expose,
  * and it works behind NAT like everything else the server sends.
  *
@@ -32,7 +32,7 @@ import java.util.Map;
  * This class is deliberately free of Minecraft types: it is the part worth unit
  * testing, and the network side is thin enough to review by eye.
  */
-public final class WebviewAssetStore {
+public final class AssetStore {
 
     /** Anything larger is almost certainly not a page asset, and would stall the connection. */
     public static final long MAX_FILE_BYTES = 8L * 1024 * 1024;
@@ -56,7 +56,7 @@ public final class WebviewAssetStore {
     private final long totalBytes;
     private final List<String> problems;
 
-    private WebviewAssetStore(Path root, Map<String, Asset> byPath, long totalBytes, List<String> problems) {
+    private AssetStore(Path root, Map<String, Asset> byPath, long totalBytes, List<String> problems) {
         this.root = root;
         this.byPath = byPath;
         this.totalBytes = totalBytes;
@@ -64,8 +64,8 @@ public final class WebviewAssetStore {
     }
 
     /** An empty store, for when the feature is off or the directory does not exist. */
-    public static WebviewAssetStore empty() {
-        return new WebviewAssetStore(null, Collections.emptyMap(), 0L, List.of());
+    public static AssetStore empty() {
+        return new AssetStore(null, Collections.emptyMap(), 0L, List.of());
     }
 
     public boolean isEmpty() {
@@ -128,7 +128,7 @@ public final class WebviewAssetStore {
      * Never throws for a bad tree: a server should still start when someone points this
      * at the wrong place. Whatever was rejected comes back in {@link #problems()}.
      */
-    public static WebviewAssetStore scan(Path root) {
+    public static AssetStore scan(Path root) {
         if (root == null || !Files.isDirectory(root)) {
             return empty();
         }
@@ -185,7 +185,7 @@ public final class WebviewAssetStore {
             problems.add(root + ": " + e.getMessage());
         }
 
-        WebviewAssetStore store = new WebviewAssetStore(root, found, total[0], List.copyOf(problems));
+        AssetStore store = new AssetStore(root, found, total[0], List.copyOf(problems));
 
         // Checked after the walk rather than during it: the manifest's size depends on
         // every path in it, so there is no running total to compare against, and a
@@ -195,7 +195,7 @@ public final class WebviewAssetStore {
             List<String> withReason = new java.util.ArrayList<>(problems);
             withReason.add("the file list is " + manifestBytes + " bytes, over the "
                     + MAX_MANIFEST_BYTES + " limit for one packet — serve fewer files, or host them yourself");
-            return new WebviewAssetStore(root, Collections.emptyMap(), 0L, List.copyOf(withReason));
+            return new AssetStore(root, Collections.emptyMap(), 0L, List.copyOf(withReason));
         }
         return store;
     }

@@ -2,7 +2,7 @@ package land.webgui;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import land.webgui.server.WebviewAssetStore;
+import land.webgui.protocol.AssetStore;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -206,7 +206,7 @@ public final class WebGUIAssetServer {
             query = rest.substring(mark);
             rest = rest.substring(0, mark);
         }
-        String path = WebviewAssetStore.normalizeRequest(rest);
+        String path = AssetStore.normalizeRequest(rest);
         if (path.isEmpty()) {
             path = "index.html";
         }
@@ -265,12 +265,12 @@ public final class WebGUIAssetServer {
                 return;
             }
 
-            String path = WebviewAssetStore.normalizeRequest(raw.substring(prefix.length()));
+            String path = AssetStore.normalizeRequest(raw.substring(prefix.length()));
             if (path.isEmpty()) {
                 path = "index.html";
             }
 
-            WebviewAssetStore.Asset asset = WebGUIAssetCache.lookup(path);
+            AssetStore.Asset asset = WebGUIAssetCache.lookup(path);
             if (asset == null) {
                 // Warned, not silent: one mistyped path otherwise means a blank page
                 // with nothing to explain it.
@@ -376,7 +376,7 @@ public final class WebGUIAssetServer {
         }
         // No ETag: switching resource packs changes the bytes behind the same name, and
         // no-cache with nothing to validate against means the next request simply asks.
-        respond(exchange, 200, WebviewAssetStore.contentTypeFor(path), bytes, null, headOnly);
+        respond(exchange, 200, AssetStore.contentTypeFor(path), bytes, null, headOnly);
     }
 
     /**
