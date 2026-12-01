@@ -62,13 +62,32 @@ jobs:
             echo "tag=true" >> "$GITHUB_OUTPUT"
           fi
 
+          # What changed since the previous release decides what is published: a release that
+          # only touches the plugin does not push identical mod builds at every player, and the
+          # other way round. A repair run (force_publish) publishes what `only` says instead.
+          if [ "${{ inputs.force_publish }}" = "true" ]; then
+            mod=true; paper=true
+          else
+            scope="$(bash .github/scripts/release-scope.sh)"
+            mod="$(sed -n 's/^mod=//p' <<<"$scope")"
+            paper="$(sed -n 's/^paper=//p' <<<"$scope")"
+          fi
           only='${{ inputs.only }}'
+          fabric=false; neoforge=false; plugin=false
           case "${only:-all}" in
-            fabric)   echo "fabric=true"  >> "$GITHUB_OUTPUT"; echo "neoforge=false" >> "$GITHUB_OUTPUT"; echo "paper=false" >> "$GITHUB_OUTPUT" ;;
-            neoforge) echo "fabric=false" >> "$GITHUB_OUTPUT"; echo "neoforge=true"  >> "$GITHUB_OUTPUT"; echo "paper=false" >> "$GITHUB_OUTPUT" ;;
-            paper)    echo "fabric=false" >> "$GITHUB_OUTPUT"; echo "neoforge=false" >> "$GITHUB_OUTPUT"; echo "paper=true"  >> "$GITHUB_OUTPUT" ;;
-            *)        echo "fabric=true"  >> "$GITHUB_OUTPUT"; echo "neoforge=true"  >> "$GITHUB_OUTPUT"; echo "paper=true"  >> "$GITHUB_OUTPUT" ;;
+            fabric)   fabric=$mod ;;
+            neoforge) neoforge=$mod ;;
+            paper)    plugin=$paper ;;
+            *)        fabric=$mod; neoforge=$mod; plugin=$paper ;;
           esac
+          echo "fabric=$fabric" >> "$GITHUB_OUTPUT"
+          echo "neoforge=$neoforge" >> "$GITHUB_OUTPUT"
+          echo "paper=$plugin" >> "$GITHUB_OUTPUT"
+          echo "Publishing: Fabric $fabric, NeoForge $neoforge, Paper plugin $plugin"
+          if [ "$fabric$neoforge$plugin" = "falsefalsefalse" ] && grep -q '^release=true' "$GITHUB_OUTPUT"; then
+            echo "::error::Nothing to publish: neither the mod nor the plugin changed since the previous release."
+            exit 1
+          fi
 
       # Extract only the current version's section from CHANGELOG.md so each
       # Modrinth version shows its own notes rather than the whole file.
@@ -536,7 +555,27 @@ jobs:
         run: |
           sleep 15
           curl -s "https://api.modrinth.com/v2/project/tDw1xQja/version?cb=${{ github.run_id }}" > versions.json
-          python3 .github/scripts/verify-modrinth.py '${{ steps.meta.outputs.version }}' versions.json
+          loaders=""
+          [ "${{ steps.check.outputs.fabric }}" = "true" ] && loaders="$loaders,fabric"
+          [ "${{ steps.check.outputs.neoforge }}" = "true" ] && loaders="$loaders,neoforge"
+          [ "${{ steps.check.outputs.paper }}" = "true" ] && loaders="$loaders,paper"
+          python3 .github/scripts/verify-modrinth.py '${{ steps.meta.outputs.version }}' versions.json "${loaders#,}"
+
+      # Only what was published goes on the GitHub release too.
+      - name: Collect release files
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.tag == 'true'
+        run: |
+          mkdir -p dist
+          if [ "${{ steps.check.outputs.fabric }}" = "true" ]; then
+            find versions/*-fabric/build/libs -name '*.jar' ! -name '*-dev.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
+          fi
+          if [ "${{ steps.check.outputs.neoforge }}" = "true" ]; then
+            find versions/*-neoforge/build/libs -name '*.jar' ! -name '*-dev.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
+          fi
+          if [ "${{ steps.check.outputs.paper }}" = "true" ]; then
+            cp "paper/build/libs/webgui-paper-${{ steps.meta.outputs.version }}.jar" dist/
+          fi
+          ls -l dist
 
       - name: Create GitHub Release
         if: steps.check.outputs.release == 'true' && steps.check.outputs.tag == 'true'
@@ -544,9 +583,5 @@ jobs:
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: v${{ steps.meta.outputs.version }}
-          files: |
-            versions/*/build/libs/*.jar
-            !versions/*/build/libs/*-dev.jar
-            !versions/*/build/libs/*-sources.jar
-            paper/build/libs/webgui-paper-*.jar
+          files: dist/*.jar
           fail_on_unmatched_files: false

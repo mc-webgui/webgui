@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.1 - 2026-12-01
+
+The mod only; the Paper plugin stays at 2.3.0, unchanged.
+
+### Fixed
+- **The HUD came back after respawning from a web death screen.** With `deathScreenUrl` set, pressing a page's respawn button closed the HUD overlay as well as the death page, and it stayed gone until the player rejoined. Now only the death page closes and the HUD returns, as when any other page closes.
+
 ## 2.3.0 - 2026-12-01
 
 ### Added

@@ -127,7 +127,11 @@ public final class WebviewPageToClientBridge {
                     // second browser nothing closes. Vanilla closes the screen on
                     // its own once the respawn lands.
                     mc.player.respawn();
-                    WebSession.dispose();
+                    // Only the death page goes. dispose() closed the parked HUD with it,
+                    // so a player who respawned from a web death page had no overlay
+                    // until they rejoined.
+                    WebSession.closeGuiAndRestoreHud();
+                    WebHudOverlay.onGuiClosed(mc);
                 });
             }
             case "command" -> {
