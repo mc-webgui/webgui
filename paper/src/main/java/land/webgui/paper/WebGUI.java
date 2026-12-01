@@ -1,0 +1,72 @@
+package land.webgui.paper;
+
+import land.webgui.protocol.Protocol;
+import org.bukkit.entity.Player;
+
+/**
+ * WebGUI for other plugins: open pages, talk to them, and hear back through
+ * {@link PageEventReceivedEvent}. The counterpart of the mod's {@code WebviewApi}, with the same
+ * behaviour: every page URL gets the player's signed token, and nothing is sent to a client that
+ * cannot receive it.
+ *
+ * <p>Depend on the WebGUI plugin ({@code depend: [WebGUI]} in your {@code plugin.yml}) and call
+ * these from the main thread.
+ */
+public final class WebGUI {
+
+    private WebGUI() {
+    }
+
+    private static WebGUIPaper plugin() {
+        WebGUIPaper p = WebGUIPaper.instance();
+        if (p == null) {
+            throw new IllegalStateException("WebGUI is not enabled");
+        }
+        return p;
+    }
+
+    /**
+     * Opens a full-screen page.
+     *
+     * @return false when the player's client has no WebGUI, or one too old to receive it
+     * @throws IllegalArgumentException when the URL is longer than a client accepts
+     */
+    public static boolean openGui(Player player, String url) {
+        return plugin().pages().open(player, Protocol.MODE_GUI, url);
+    }
+
+    /** Opens a page as a transparent overlay. Same results as {@link #openGui}. */
+    public static boolean openHud(Player player, String url) {
+        return plugin().pages().open(player, Protocol.MODE_HUD, url);
+    }
+
+    /**
+     * Sends an event to the player's open page, where {@code webgui.on(eventName, ...)} receives it.
+     *
+     * @param json the event's data, as JSON text
+     * @return false when the client cannot receive it
+     */
+    public static boolean emitToPage(Player player, String eventName, String json) {
+        return plugin().pages().emit(player, eventName, json);
+    }
+
+    /** Sets the page the player's main-menu key opens; empty clears it. */
+    public static boolean sendMainMenuUrl(Player player, String url) {
+        return plugin().pages().mainMenu(player, url);
+    }
+
+    /** Whether the player's client speaks this server's WebGUI protocol. */
+    public static boolean hasWebGUI(Player player) {
+        return Clients.kind(player) == Clients.Kind.CURRENT;
+    }
+
+    /** The protocol version this plugin speaks. */
+    public static int protocolVersion() {
+        return Protocol.VERSION;
+    }
+
+    /** The longest URL a client accepts, token included. */
+    public static int maxUrlLength() {
+        return Protocol.MAX_URL_LENGTH;
+    }
+}

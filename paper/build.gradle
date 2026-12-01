@@ -3,11 +3,19 @@ plugins {
 }
 
 group = 'land.webgui'
-version = '0.1.0-prototype'
+// Released together with the mod, under the same number.
+version = rootProject.property('mod_version')
+base.archivesName = 'webgui-paper'
 
 repositories {
     mavenCentral()
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+sourceSets {
+    // The protocol the mod speaks, from the same sources, and the tests that pin its bytes.
+    main.java.srcDir rootProject.file('protocol/src/main/java')
+    test.java.srcDir rootProject.file('protocol/src/test/java')
 }
 
 dependencies {
