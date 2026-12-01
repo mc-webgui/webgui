@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.3.0 - Unreleased
+## 2.3.0 - 2026-12-01
 
 ### Added
 - **WebGUI for Paper.** A Paper plugin, `webgui-paper-2.3.0.jar`, published next to the mod on Modrinth for the `paper` and `purpur` loaders. A Paper server can now show pages to players running the WebGUI client mod, which stays the same mod they already have. Runs on every Paper release from 1.20.1 to 26.3; CI boots it on each. ([#48](https://github.com/mc-webgui/webgui/issues/48))
