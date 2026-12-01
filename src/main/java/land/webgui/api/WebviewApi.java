@@ -23,6 +23,29 @@ public final class WebviewApi {
     public static void sendMainMenuUrl(ServerPlayer player, String url) {
         WebviewNetworking.sendMainMenuUrl(player, url);
     }
+
+    /**
+     * Shows a toast in the corner of the player's screen, like an advancement, whether or not
+     * a page is open.
+     *
+     * <p>Sent as the reserved page event {@code webgui:toast}, so it needs no channel of its
+     * own and a server can send it to any client: one older than 2.1.0 passes it to an open
+     * page as an ordinary event instead of showing it.
+     *
+     * @param description the second line, or null
+     * @param icon        an item id such as {@code minecraft:diamond}, or null
+     */
+    public static void showToast(ServerPlayer player, String title, String description, String icon) {
+        com.google.gson.JsonObject spec = new com.google.gson.JsonObject();
+        spec.addProperty("title", title);
+        if (description != null && !description.isBlank()) {
+            spec.addProperty("description", description);
+        }
+        if (icon != null && !icon.isBlank()) {
+            spec.addProperty("icon", icon);
+        }
+        WebviewNetworking.emitToPage(player, "webgui:toast", spec.toString());
+    }
     public static void emitToPage(ServerPlayer player, String eventName, String jsonPayload) {
         WebviewNetworking.emitToPage(player, eventName, jsonPayload);
     }

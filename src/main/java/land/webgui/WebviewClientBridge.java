@@ -106,6 +106,9 @@ public final class WebviewClientBridge {
         o.addProperty("xpLevel",   player.experienceLevel);
         var gameMode = client.gameMode != null ? client.gameMode.getPlayerMode() : null;
         if (gameMode != null) o.addProperty("gamemode", gameMode.getName());
+        // The game's language, not the operating system's: navigator.language reports the
+        // latter, and the two differ for anyone who plays in a language other than their OS's.
+        o.addProperty("language", client.options.languageCode);
         JsonObject pos = new JsonObject();
         pos.addProperty("x", player.getX());
         pos.addProperty("y", player.getY());
