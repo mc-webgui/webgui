@@ -1,6 +1,8 @@
 package land.webgui.paper;
 
+import java.util.Optional;
 import land.webgui.protocol.Protocol;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 /**
@@ -65,6 +67,28 @@ public final class WebGUI {
     /** Sets the page the player's main-menu key opens; empty clears it. */
     public static boolean sendMainMenuUrl(Player player, String url) {
         return plugin().pages().mainMenu(player, url);
+    }
+
+    /**
+     * Binds a page to an entity: right-clicking it opens {@code urlTemplate} as a GUI, with the
+     * entity's details as {@code webgui.entity}. {@code {entity_id}}, {@code {entity_type}},
+     * {@code {player_name}}, {@code {player_uuid}} and {@code {player_language}} in the URL are
+     * filled in at the click. Stored on the entity, so it lasts as long as the entity does.
+     *
+     * @param cancelInteraction whether to stop the vanilla interaction, a villager's trades say
+     */
+    public static void bindEntity(Entity entity, String urlTemplate, boolean cancelInteraction) {
+        plugin().bindings().bind(entity, new EntityBindings.Binding(urlTemplate, cancelInteraction));
+    }
+
+    /** Removes an entity's binding; false when it had none. */
+    public static boolean unbindEntity(Entity entity) {
+        return plugin().bindings().unbind(entity);
+    }
+
+    /** The URL template an entity is bound to, if any. */
+    public static Optional<String> getEntityBinding(Entity entity) {
+        return plugin().bindings().get(entity).map(EntityBindings.Binding::urlTemplate);
     }
 
     /** Whether the player's client speaks this server's WebGUI protocol. */

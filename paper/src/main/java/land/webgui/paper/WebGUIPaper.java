@@ -26,6 +26,7 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     private RateLimiter limiter;
     private PaperAssets assets;
     private Placeholders placeholders;
+    private EntityBindings bindings;
 
     static WebGUIPaper instance() {
         return instance;
@@ -55,6 +56,8 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         }
         getServer().getPluginManager().registerEvents(clients, this);
         getServer().getPluginManager().registerEvents(new DeathScreens(this), this);
+        bindings = new EntityBindings(this);
+        getServer().getPluginManager().registerEvents(bindings, this);
         PluginCommand command = getCommand("webgui");
         if (command != null) {
             Commands commands = new Commands(this);
@@ -160,5 +163,9 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
 
     Placeholders placeholders() {
         return placeholders;
+    }
+
+    EntityBindings bindings() {
+        return bindings;
     }
 }

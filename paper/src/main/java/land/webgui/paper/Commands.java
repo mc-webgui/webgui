@@ -24,6 +24,8 @@ import org.bukkit.entity.Player;
  * /webgui hud &lt;targets&gt; &lt;url&gt;
  * /webgui emit &lt;targets&gt; &lt;event&gt; &lt;json&gt;
  * /webgui toast &lt;targets&gt; &lt;title&gt; [description]   (a title with spaces goes in quotes)
+ * /webgui bind entity &lt;entities&gt; &lt;url&gt; [cancel_interaction]
+ * /webgui unbind entity &lt;entities&gt;
  * /webgui reload
  * /webgui status [targets]
  * </pre>
@@ -32,7 +34,7 @@ import org.bukkit.entity.Player;
  */
 final class Commands implements TabExecutor {
 
-    private static final List<String> SUBCOMMANDS = List.of("gui", "hud", "emit", "toast", "reload", "status");
+    private static final List<String> SUBCOMMANDS = List.of("gui", "hud", "emit", "toast", "bind", "unbind", "reload", "status");
 
     private final WebGUIPaper plugin;
 
@@ -71,6 +73,18 @@ final class Commands implements TabExecutor {
                     return false;
                 }
                 toast(sender, args[1], String.join(" ", Arrays.copyOfRange(args, 2, args.length)));
+            }
+            case "bind" -> {
+                if (args.length < 4 || !args[1].equalsIgnoreCase("entity")) {
+                    return false;
+                }
+                bind(sender, args);
+            }
+            case "unbind" -> {
+                if (args.length < 3 || !args[1].equalsIgnoreCase("entity")) {
+                    return false;
+                }
+                unbind(sender, args[2]);
             }
             case "reload" -> {
                 plugin.reload();
@@ -165,6 +179,70 @@ final class Commands implements TabExecutor {
         reportWithout(sender, without);
     }
 
+    /**
+     * {@code /webgui bind entity <entities> <url> [cancel_interaction]}, as on the mod. The URL may
+     * be quoted; {@code {entity_id}}, {@code {player_name}} and the other variables in it are
+     * filled in when the entity is clicked.
+     */
+    private void bind(CommandSender sender, String[] args) {
+        List<Entity> entities = entities(sender, args[2]);
+        if (entities == null) {
+            return;
+        }
+        String rest = String.join(" ", Arrays.copyOfRange(args, 3, args.length)).strip();
+        String url;
+        String tail;
+        if (rest.startsWith("\"") && rest.indexOf('"', 1) > 0) {
+            int close = rest.indexOf('"', 1);
+            url = rest.substring(1, close);
+            tail = rest.substring(close + 1).strip();
+        } else {
+            int space = rest.indexOf(' ');
+            url = space < 0 ? rest : rest.substring(0, space);
+            tail = space < 0 ? "" : rest.substring(space + 1).strip();
+        }
+        if (url.isEmpty() || !(tail.isEmpty() || tail.equalsIgnoreCase("true") || tail.equalsIgnoreCase("false"))) {
+            sender.sendMessage(Component.text("Usage: /webgui bind entity <entities> <url> [true|false]", NamedTextColor.RED));
+            return;
+        }
+        EntityBindings.Binding binding = new EntityBindings.Binding(url, tail.equalsIgnoreCase("true"));
+        for (Entity entity : entities) {
+            plugin.bindings().bind(entity, binding);
+        }
+        sender.sendMessage(Component.text("WebGUI: bound " + entities.size() + " entity/entities -> " + url, NamedTextColor.GREEN));
+    }
+
+    private void unbind(CommandSender sender, String selector) {
+        List<Entity> entities = entities(sender, selector);
+        if (entities == null) {
+            return;
+        }
+        int removed = 0;
+        for (Entity entity : entities) {
+            if (plugin.bindings().unbind(entity)) {
+                removed++;
+            }
+        }
+        sender.sendMessage(Component.text("WebGUI: unbound " + removed + " entity/entities", NamedTextColor.GREEN));
+    }
+
+    /** The entities a selector names, players excluded, or null after telling the sender why. */
+    private static List<Entity> entities(CommandSender sender, String selector) {
+        List<Entity> found;
+        try {
+            found = Bukkit.selectEntities(sender, selector);
+        } catch (IllegalArgumentException bad) {
+            sender.sendMessage(Component.text("Bad target " + selector + ": " + bad.getMessage(), NamedTextColor.RED));
+            return null;
+        }
+        List<Entity> entities = found.stream().filter(e -> !(e instanceof Player)).collect(Collectors.toList());
+        if (entities.isEmpty()) {
+            sender.sendMessage(Component.text("No entity was found", NamedTextColor.RED));
+            return null;
+        }
+        return entities;
+    }
+
     private void status(CommandSender sender, String selector) {
         // The version first and always: it is what an operator checking an empty server wants.
         sender.sendMessage(Component.text("WebGUI " + plugin.version() + " for Paper, protocol " + Protocol.VERSION));
@@ -221,6 +299,18 @@ final class Commands implements TabExecutor {
                     .collect(Collectors.toList()), args[0]);
         }
         String sub = args[0].toLowerCase();
+        if (args.length == 2 && (sub.equals("bind") || sub.equals("unbind"))) {
+            return filter(List.of("entity"), args[1]);
+        }
+        if (args.length == 3 && (sub.equals("bind") || sub.equals("unbind"))) {
+            return filter(List.of("@e[type=villager,limit=1,sort=nearest]", "@e[limit=1,sort=nearest]"), args[2]);
+        }
+        if (args.length == 4 && sub.equals("bind")) {
+            return filter(List.of("https://", "webgui://"), args[3]);
+        }
+        if (args.length == 5 && sub.equals("bind")) {
+            return filter(List.of("true", "false"), args[4]);
+        }
         if (args.length == 2 && List.of("gui", "hud", "emit", "toast", "status").contains(sub)) {
             List<String> options = new ArrayList<>(List.of("@a", "@p", "@s", "@r"));
             Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
