@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 - Unreleased
+
+### Added
+
 ## 2.0.2 - 2026-12-01
 
 ### Fixed
