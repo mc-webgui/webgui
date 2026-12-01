@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.5.0 - Unreleased
+## 2.5.0 - 2026-12-01
 
 The Paper plugin only; the mod stays at 2.3.1, unchanged. With this the plugin does everything the mod's server side does.
 
