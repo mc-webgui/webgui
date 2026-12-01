@@ -44,6 +44,30 @@ public final class WebviewCommands {
         return count;
     }
 
+    /**
+     * {@code /webgui toast <targets> <title> [description]}: a toast on each player's screen.
+     * The title is one word or a quoted string; the description is the rest of the line.
+     */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> toastCommand() {
+        return Commands.literal("toast")
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .then(Commands.argument("title", StringArgumentType.string())
+                                .executes(ctx -> sendToast(ctx, null))
+                                .then(Commands.argument("description", StringArgumentType.greedyString())
+                                        .executes(ctx -> sendToast(ctx, StringArgumentType.getString(ctx, "description"))))));
+    }
+
+    private static int sendToast(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx, String description)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
+        String title = StringArgumentType.getString(ctx, "title");
+        for (ServerPlayer p : players) {
+            land.webgui.api.WebviewApi.showToast(p, title, description, null);
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("WebGUI: toast → " + players.size() + " player(s)"), true);
+        return players.size();
+    }
+
     private static boolean hasOp2(CommandSourceStack s) {
         //? if >=1.21.5 {
         return net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(s.permissions());
@@ -95,6 +119,7 @@ public final class WebviewCommands {
                                                                     true);
                                                             return removed;
                                                         }))))
+                                .then(toastCommand())
                                 .then(Commands.literal("reload")
                                         .executes(ctx -> {
                                             String msg = WebviewServerConfig.reload();
@@ -168,6 +193,7 @@ public final class WebviewCommands {
                                                             true);
                                                     return removed;
                                                 }))))
+                        .then(toastCommand())
                         .then(Commands.literal("reload")
                                 .executes(ctx -> {
                                     String msg = WebviewServerConfig.reload();

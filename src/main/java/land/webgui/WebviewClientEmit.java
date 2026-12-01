@@ -6,10 +6,30 @@ import com.google.gson.Gson;
 public final class WebviewClientEmit {
     private static final Gson GSON = new Gson();
 
+    /** The event name a server sends a toast under; see WebviewApi.showToast. */
+    public static final String TOAST_EVENT = "webgui:toast";
+
     private WebviewClientEmit() {}
+
+    private static void showToast(String jsonPayload) {
+        try {
+            com.google.gson.JsonElement spec = com.google.gson.JsonParser.parseString(jsonPayload);
+            if (spec.isJsonObject()) {
+                WebToast.show(spec.getAsJsonObject(), false);
+            }
+        } catch (RuntimeException e) {
+            WebGUIMod.LOGGER.debug("webgui toast: {}", e.toString());
+        }
+    }
 
     /** Called on the Minecraft client thread after receiving a WebviewEmitS2CPayload. */
     public static void dispatch(String eventName, String jsonPayload) {
+        // Reserved: the server asking for a toast. Handled before the check for an open
+        // page, because a toast is exactly what a server sends when there is none.
+        if (TOAST_EVENT.equals(eventName)) {
+            showToast(jsonPayload);
+            return;
+        }
         WebBrowser main = WebSession.browser();
         WebBrowser hud  = WebSession.hudBrowser();
         if (main == null && hud == null) return;

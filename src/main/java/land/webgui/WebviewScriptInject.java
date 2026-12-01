@@ -88,6 +88,14 @@ public final class WebviewScriptInject {
                       window.webgui.postToGame({ channel: 'close' });
                     };
                   }
+                  if (typeof window.webgui.showToast !== 'function') {
+                    // A toast of the game's own, which outlives this page.
+                    window.webgui.showToast = function (toast) {
+                      var t = toast || {};
+                      window.webgui.postToGame({ channel: 'toast', title: t.title,
+                        description: t.description, icon: t.icon, duration: t.duration });
+                    };
+                  }
                   if (typeof window.webgui.respawn !== 'function') {
                     window.webgui.respawn = function () {
                       window.webgui.postToGame({ channel: 'respawn' });

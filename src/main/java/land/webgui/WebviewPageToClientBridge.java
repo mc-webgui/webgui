@@ -73,6 +73,12 @@ public final class WebviewPageToClientBridge {
                 String msg   = obj.has("message") ? obj.get("message").getAsString() : request;
                 log(level, msg);
             }
+            // A toast belongs to the game, not to the page, so it never reaches the server
+            // and outlives the page that asked for it. Rate limited in WebToast.
+            case "toast" -> {
+                final JsonObject spec = obj;
+                Minecraft.getInstance().execute(() -> WebToast.show(spec, true));
+            }
             case "close" -> {
                 Minecraft mc = Minecraft.getInstance();
                 mc.execute(() -> {

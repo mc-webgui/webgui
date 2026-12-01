@@ -3,6 +3,8 @@
 ## 2.1.0 - Unreleased
 
 ### Added
+- **Toasts.** `window.webgui.showToast({ title, description, icon, duration })` shows a toast in the corner of the screen, drawn like an advancement: the same frame, an item for an icon (`minecraft:diamond`), a title and a line below it. It belongs to the game rather than the page, so it stays up after the page closes — a shop can close on a purchase and still confirm it. A page may show five every ten seconds; the rest are dropped. ([#54](https://github.com/mc-webgui/webgui/issues/54))
+  - The server can show one without any page open: `WebviewApi.showToast(player, title, description, icon)` or `/webgui toast <targets> <title> [description]`. It travels as the page event `webgui:toast`, so no new channel is involved; a client older than 2.1.0 hands it to an open page instead of showing it.
 - **`client.language`** — the language the game is set to, such as `en_us` or `ru_ru`, so a page can pick its own translation to match. `navigator.language` is the operating system's, which is not always what the player plays in. Also available as `{player_language}` in the URL of a GUI bound to an entity; empty on 1.20.1 servers, which do not keep it. ([#47](https://github.com/mc-webgui/webgui/issues/47))
 
 ## 2.0.2 - 2026-12-01
