@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.0 - Unreleased
+
+### Added
+- **Minecraft 26.1.2 on Fabric.** Every Minecraft 26 version WebGUI supports now has a build for both loaders. ([#61](https://github.com/mc-webgui/webgui/issues/61))
+- **The 1.21.1 builds are listed under 1.21 as well,** which they have always run on. A player who filters Modrinth by 1.21 now finds them, and a 1.21 server's update check sees new versions. ([#60](https://github.com/mc-webgui/webgui/issues/60))
+
+### Changed
+- **Minecraft 26.3 is out of beta.** Both builds ship as regular releases, built against NeoForge's first stable line for 26.3 and the current Fabric API. Launchers and modpack tools that hide betas now offer them. ([#59](https://github.com/mc-webgui/webgui/issues/59))
+- Updated NeoForge (26.3.0.118, 26.2.0.95, 26.1.2.130, 21.11.48, 21.1.268), Fabric API (0.167.0 for 26.3, 0.116.18 for 1.21.1) and Fabric Loader 0.20.1 for development. The mod still runs on Fabric Loader 0.18 and later. ([#62](https://github.com/mc-webgui/webgui/issues/62))
+- **The install steps no longer ask NeoForge players for Rinku.** The browser engine has shipped inside WebGUI since 2.0.0; the README and the Modrinth page had not caught up.
+
 ## 2.1.0 - 2026-12-01
 
 ### Added
