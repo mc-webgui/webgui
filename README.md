@@ -1,5 +1,7 @@
 # WebGUI
 
+[![WebGUI: any web page as a Minecraft interface](https://webgui.space/showcase/banner.webp)](https://webgui.space/guide/showcase.html)
+
 **Embed any web page as a full-screen GUI or transparent HUD overlay inside Minecraft.**
 
 WebGUI is a Fabric & NeoForge mod that embeds a real Chromium browser directly in the game client. Server operators can display any React, Vue, or plain HTML app to their players — as a HUD overlay that auto-opens on join, or as a custom main menu accessible with a keybind.
@@ -7,6 +9,20 @@ WebGUI is a Fabric & NeoForge mod that embeds a real Chromium browser directly i
 [![Build](https://github.com/mc-webgui/webgui/actions/workflows/build.yml/badge.svg)](https://github.com/mc-webgui/webgui/actions/workflows/build.yml)
 [![Modrinth](https://img.shields.io/modrinth/dt/webgui?logo=modrinth&label=Modrinth&color=1bd96a)](https://modrinth.com/project/webgui)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+---
+
+## Screenshots
+
+Every screenshot is a web page rendered by WebGUI in Minecraft, captured in game. More, with how each one is wired: **[webgui.space/guide/showcase](https://webgui.space/guide/showcase.html)**.
+
+[![HUD, NPC dialogue, quest journal, death screen, report window and staff panel](https://webgui.space/showcase/collage.webp)](https://webgui.space/guide/showcase.html)
+
+Pages do not have to look like Minecraft: a tactical shooter and a city roleplay, driven by game-mode events from a mod or plugin.
+
+[![Tactical shooter HUD and buy menu, city roleplay HUD, phone and vehicle menu](https://webgui.space/showcase/collage-genre.webp)](https://webgui.space/guide/showcase.html)
+
+<sub>City scenes: Los Perrito City by Uospag (CC BY 4.0). Shooter scenes: Hanger by ItsMiiOlly, Frac and Zan, OvercastCommunity Public Maps (CC BY-SA 4.0). Shaders: Complementary Reimagined.</sub>
 
 ---
 
