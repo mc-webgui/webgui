@@ -1,0 +1,37 @@
+# WebGUI for Paper
+
+The server side of WebGUI as a Paper plugin. Players use the same WebGUI client mod as on a Fabric or NeoForge server; the plugin speaks the same protocol, from the same sources (`../protocol`), and is released with the mod under the same version.
+
+User documentation: <https://webgui.space/guide/paper>. Tracking issue: #48.
+
+## Layout
+
+| | |
+|---|---|
+| `WebGUIPaper` | The plugin: channels, page events, reload. |
+| `PaperConfig` | `plugins/WebGUI/server.json`, with the mod's field names. |
+| `Clients` | The handshake, what a client gets on join, and players without WebGUI. |
+| `Pages` | Everything sent to a client, with the player's signed token on page URLs. |
+| `Commands` | `/webgui gui`, `hud`, `emit`, `reload`, `status`. |
+| `WebGUI`, `PageEventReceivedEvent` | The API for other plugins. |
+| `UpdateChecker` | Asks Modrinth for a newer build for this Paper version. |
+
+## Build
+
+From the repository root:
+
+```bash
+./gradlew :paper:build
+```
+
+The jar is `paper/build/libs/webgui-paper-<version>.jar`. It is compiled against the Paper 1.20.1 API for Java 17, so one jar runs on every Paper from 1.20.1 to 26.x. The protocol tests in `../protocol/src/test` run as part of this build.
+
+## Testing against a real server
+
+`.github/scripts/paper-smoke-test.sh <minecraft-version> <jar>` downloads that Paper, boots it with the plugin and checks it enables, answers `/webgui status` and stops cleanly. CI runs it on every Paper release from 1.20.1 on.
+
+For a manual test, put the jar in a Paper server's `plugins/` and join with a client running the WebGUI mod. `/webgui status` shows which players have WebGUI and which channels their client registered.
+
+## Not yet
+
+Compared with the mod's server side: GUIs bound to entities (#72), the death screen (#73), server-hosted `webgui://` pages (#74), PlaceholderAPI (#75) and toasts (#76).

@@ -1,0 +1,42 @@
+name: WebGUI
+version: '${version}'
+main: land.webgui.paper.WebGUIPaper
+api-version: '1.20'
+description: Server side of WebGUI for Paper. Players need the WebGUI client mod.
+website: https://webgui.space
+
+commands:
+  webgui:
+    description: Open WebGUI pages for players.
+    usage: |
+      /webgui gui <targets> <url>
+      /webgui hud <targets> <url>
+      /webgui emit <targets> <event> <json>
+      /webgui reload
+      /webgui status [targets]
+
+permissions:
+  webgui.command.*:
+    description: Every /webgui subcommand.
+    default: op
+    children:
+      webgui.command.gui: true
+      webgui.command.hud: true
+      webgui.command.emit: true
+      webgui.command.reload: true
+      webgui.command.status: true
+  webgui.command.gui:
+    description: Open a full-screen page for players.
+    default: op
+  webgui.command.hud:
+    description: Open an overlay page for players.
+    default: op
+  webgui.command.emit:
+    description: Send an event to players' open pages.
+    default: op
+  webgui.command.reload:
+    description: Re-read plugins/WebGUI/server.json.
+    default: op
+  webgui.command.status:
+    description: Show which players have WebGUI.
+    default: op

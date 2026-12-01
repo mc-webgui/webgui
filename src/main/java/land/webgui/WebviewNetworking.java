@@ -22,10 +22,10 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;*/
 //? }
 
 public final class WebviewNetworking {
-    public static final int PROTOCOL_VERSION = 1;
-    public static final int MODE_GUI = 0;
-    public static final int MODE_HUD = 1;
-    public static final int MAX_URL_LENGTH = 16384;
+    public static final int PROTOCOL_VERSION = land.webgui.protocol.Protocol.VERSION;
+    public static final int MODE_GUI = land.webgui.protocol.Protocol.MODE_GUI;
+    public static final int MODE_HUD = land.webgui.protocol.Protocol.MODE_HUD;
+    public static final int MAX_URL_LENGTH = land.webgui.protocol.Protocol.MAX_URL_LENGTH;
 
     /** What the far end of a connection turned out to be. */
     public enum ClientKind {

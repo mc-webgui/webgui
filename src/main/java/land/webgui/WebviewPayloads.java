@@ -1,5 +1,7 @@
 package land.webgui;
 
+import land.webgui.protocol.Protocol;
+
 //? if >=1.20.5 {
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,59 +17,59 @@ import net.minecraft.resources.Identifier;
 public final class WebviewPayloads {
     private WebviewPayloads() {}
 
-    public static final int MAX_EVENT_NAME_LENGTH = 256;
-    public static final int MAX_EVENT_DATA_LENGTH = 32_768;
-    public static final int MAX_VERSION_LENGTH = 64;
+    public static final int MAX_EVENT_NAME_LENGTH = Protocol.MAX_EVENT_NAME_LENGTH;
+    public static final int MAX_EVENT_DATA_LENGTH = Protocol.MAX_EVENT_DATA_LENGTH;
+    public static final int MAX_VERSION_LENGTH = Protocol.MAX_VERSION_LENGTH;
     /** One asset path. Longer than any sane bundle nests, short enough to bound the manifest. */
-    public static final int MAX_ASSET_PATH_LENGTH = 256;
+    public static final int MAX_ASSET_PATH_LENGTH = Protocol.MAX_ASSET_PATH_LENGTH;
     /** The whole file list, sent once per join. Half of a custom payload's 1 MiB ceiling. */
-    public static final int MAX_MANIFEST_LENGTH = 512 * 1024;
+    public static final int MAX_MANIFEST_LENGTH = Protocol.MAX_MANIFEST_LENGTH;
     /**
      * Bytes per asset chunk.
      *
      * Well under the ceiling on either direction, and small enough that one player's
      * download does not sit in front of everyone else's gameplay packets.
      */
-    public static final int ASSET_CHUNK_BYTES = 32 * 1024;
+    public static final int ASSET_CHUNK_BYTES = Protocol.ASSET_CHUNK_BYTES;
 
     // Channel identifiers — used in both legacy (1.20.1) and modern networking
     //? if >=1.21.5 {
-    public static final Identifier OPEN_WEB_CHANNEL       = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "open_web");
-    public static final Identifier MAIN_MENU_CHANNEL      = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "set_main_menu");
-    public static final Identifier EMIT_TO_PAGE_CHANNEL   = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "emit_to_page");
-    public static final Identifier PAGE_EVENT_CHANNEL     = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "page_event");
-    public static final Identifier ENTITY_CONTEXT_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "entity_context");
-    public static final Identifier TRUSTED_ORIGINS_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "trusted_origins");
-    public static final Identifier DEATH_SCREEN_CHANNEL   = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "death_screen");
-    public static final Identifier HELLO_CHANNEL          = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "hello");
-    public static final Identifier ASSET_MANIFEST_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "asset_manifest");
-    public static final Identifier ASSET_REQUEST_CHANNEL  = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "asset_request");
-    public static final Identifier ASSET_CHUNK_CHANNEL    = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, "asset_chunk");
+    public static final Identifier OPEN_WEB_CHANNEL       = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.OPEN_WEB.path());
+    public static final Identifier MAIN_MENU_CHANNEL      = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.MAIN_MENU.path());
+    public static final Identifier EMIT_TO_PAGE_CHANNEL   = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.EMIT_TO_PAGE.path());
+    public static final Identifier PAGE_EVENT_CHANNEL     = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.PAGE_EVENT.path());
+    public static final Identifier ENTITY_CONTEXT_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ENTITY_CONTEXT.path());
+    public static final Identifier TRUSTED_ORIGINS_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.TRUSTED_ORIGINS.path());
+    public static final Identifier DEATH_SCREEN_CHANNEL   = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.DEATH_SCREEN.path());
+    public static final Identifier HELLO_CHANNEL          = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.HELLO.path());
+    public static final Identifier ASSET_MANIFEST_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
+    public static final Identifier ASSET_REQUEST_CHANNEL  = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
+    public static final Identifier ASSET_CHUNK_CHANNEL    = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
     //? } else {
     /*//? if >=1.21 {
-    public static final ResourceLocation OPEN_WEB_CHANNEL       = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "open_web");
-    public static final ResourceLocation MAIN_MENU_CHANNEL      = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "set_main_menu");
-    public static final ResourceLocation EMIT_TO_PAGE_CHANNEL   = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "emit_to_page");
-    public static final ResourceLocation PAGE_EVENT_CHANNEL     = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "page_event");
-    public static final ResourceLocation ENTITY_CONTEXT_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "entity_context");
-    public static final ResourceLocation TRUSTED_ORIGINS_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "trusted_origins");
-    public static final ResourceLocation DEATH_SCREEN_CHANNEL   = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "death_screen");
-    public static final ResourceLocation HELLO_CHANNEL          = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "hello");
-    public static final ResourceLocation ASSET_MANIFEST_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "asset_manifest");
-    public static final ResourceLocation ASSET_REQUEST_CHANNEL  = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "asset_request");
-    public static final ResourceLocation ASSET_CHUNK_CHANNEL    = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, "asset_chunk");
+    public static final ResourceLocation OPEN_WEB_CHANNEL       = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.OPEN_WEB.path());
+    public static final ResourceLocation MAIN_MENU_CHANNEL      = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.MAIN_MENU.path());
+    public static final ResourceLocation EMIT_TO_PAGE_CHANNEL   = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.EMIT_TO_PAGE.path());
+    public static final ResourceLocation PAGE_EVENT_CHANNEL     = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.PAGE_EVENT.path());
+    public static final ResourceLocation ENTITY_CONTEXT_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ENTITY_CONTEXT.path());
+    public static final ResourceLocation TRUSTED_ORIGINS_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.TRUSTED_ORIGINS.path());
+    public static final ResourceLocation DEATH_SCREEN_CHANNEL   = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.DEATH_SCREEN.path());
+    public static final ResourceLocation HELLO_CHANNEL          = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.HELLO.path());
+    public static final ResourceLocation ASSET_MANIFEST_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
+    public static final ResourceLocation ASSET_REQUEST_CHANNEL  = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
+    public static final ResourceLocation ASSET_CHUNK_CHANNEL    = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
     //? } else {
-    public static final ResourceLocation OPEN_WEB_CHANNEL       = new ResourceLocation(WebGUIMod.MOD_ID, "open_web");
-    public static final ResourceLocation MAIN_MENU_CHANNEL      = new ResourceLocation(WebGUIMod.MOD_ID, "set_main_menu");
-    public static final ResourceLocation EMIT_TO_PAGE_CHANNEL   = new ResourceLocation(WebGUIMod.MOD_ID, "emit_to_page");
-    public static final ResourceLocation PAGE_EVENT_CHANNEL     = new ResourceLocation(WebGUIMod.MOD_ID, "page_event");
-    public static final ResourceLocation ENTITY_CONTEXT_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, "entity_context");
-    public static final ResourceLocation TRUSTED_ORIGINS_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, "trusted_origins");
-    public static final ResourceLocation DEATH_SCREEN_CHANNEL   = new ResourceLocation(WebGUIMod.MOD_ID, "death_screen");
-    public static final ResourceLocation HELLO_CHANNEL          = new ResourceLocation(WebGUIMod.MOD_ID, "hello");
-    public static final ResourceLocation ASSET_MANIFEST_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, "asset_manifest");
-    public static final ResourceLocation ASSET_REQUEST_CHANNEL  = new ResourceLocation(WebGUIMod.MOD_ID, "asset_request");
-    public static final ResourceLocation ASSET_CHUNK_CHANNEL    = new ResourceLocation(WebGUIMod.MOD_ID, "asset_chunk");
+    public static final ResourceLocation OPEN_WEB_CHANNEL       = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.OPEN_WEB.path());
+    public static final ResourceLocation MAIN_MENU_CHANNEL      = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.MAIN_MENU.path());
+    public static final ResourceLocation EMIT_TO_PAGE_CHANNEL   = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.EMIT_TO_PAGE.path());
+    public static final ResourceLocation PAGE_EVENT_CHANNEL     = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.PAGE_EVENT.path());
+    public static final ResourceLocation ENTITY_CONTEXT_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ENTITY_CONTEXT.path());
+    public static final ResourceLocation TRUSTED_ORIGINS_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.TRUSTED_ORIGINS.path());
+    public static final ResourceLocation DEATH_SCREEN_CHANNEL   = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.DEATH_SCREEN.path());
+    public static final ResourceLocation HELLO_CHANNEL          = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.HELLO.path());
+    public static final ResourceLocation ASSET_MANIFEST_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
+    public static final ResourceLocation ASSET_REQUEST_CHANNEL  = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
+    public static final ResourceLocation ASSET_CHUNK_CHANNEL    = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
     //? }
     *///? }
 

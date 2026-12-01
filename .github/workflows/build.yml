@@ -79,18 +79,67 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # The Paper plugin: one jar for every Paper release since 1.20.1, so it is booted on each of
+  # them rather than assumed to load because it compiled once.
+  paper:
+    name: paper (${{ matrix.mc }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every Paper release from 1.20.1 on; release.yml lists the same ones on Modrinth.
+        mc: ['1.20.1', '1.20.2', '1.20.4', '1.20.5', '1.20.6',
+             '1.21', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8',
+             '1.21.9', '1.21.10', '1.21.11', '26.1.1', '26.1.2', '26.2', '26.3']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: |
+            21
+            25
+          distribution: temurin
+          cache: gradle
+
+      - name: Build and test
+        run: |
+          chmod +x gradlew
+          # On demand: the plugin needs none of the eleven mod targets configured, and
+          # resolving their dependencies here only adds ways for this job to fail.
+          ./gradlew :paper:build --configure-on-demand --stacktrace
+
+      - name: Paper smoke test
+        run: |
+          # Minecraft 26 needs Java 25; older servers run on 21.
+          case "${{ matrix.mc }}" in
+            26.*) export PATH="$JAVA_HOME_25_X64/bin:$PATH" ;;
+            *)    export PATH="$JAVA_HOME_21_X64/bin:$PATH" ;;
+          esac
+          java -version
+          bash .github/scripts/paper-smoke-test.sh "${{ matrix.mc }}" "$(ls paper/build/libs/webgui-paper-*.jar | grep -v sources | head -1)" 300
+
+      - name: Upload plugin
+        if: success() && matrix.mc == '1.21.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-artifacts-paper
+          path: 'paper/build/libs/webgui-paper-*.jar'
+          if-no-files-found: error
+          retention-days: 30
+
   # Single required status check for branch protection: green only if every
-  # matrix build succeeded.
+  # matrix build succeeded, the Paper plugin's included.
   build-all-versions:
     name: Build all versions
-    needs: build
+    needs: [build, paper]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Verify matrix result
         run: |
-          if [ "${{ needs.build.result }}" != "success" ]; then
-            echo "One or more version builds failed: ${{ needs.build.result }}"
+          if [ "${{ needs.build.result }}" != "success" ] || [ "${{ needs.paper.result }}" != "success" ]; then
+            echo "One or more builds failed: mod ${{ needs.build.result }}, paper ${{ needs.paper.result }}"
             exit 1
           fi
           echo "All version builds passed."

@@ -1,0 +1,177 @@
+package land.webgui.paper;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.logging.Logger;
+
+/**
+ * {@code plugins/WebGUI/server.json}: the same fields, names and meanings as the mod's
+ * {@code config/webgui/server.json}, so a file moves between the two and a backend that checks
+ * tokens needs no change.
+ *
+ * <p>Fields for features the plugin does not have yet (the death screen, server-hosted pages,
+ * placeholders) are read and written back untouched, so a file copied from a mod server loads
+ * without complaint and keeps its settings.
+ */
+final class PaperConfig {
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    /** The file as Gson reads and writes it. Boxed booleans tell "absent" from "false". */
+    static final class Data {
+        Boolean enableTokens;
+        int tokenTtlSeconds = 900;
+        String queryParamName = "webgui_token";
+        String tokenSecretBase64 = "";
+
+        Boolean autoHudOnJoin;
+        // Empty rather than webgui://hud.html as on the mod: the plugin cannot serve pages to
+        // players yet, so a webgui:// default would open an error page for everyone on join.
+        String autoHudUrl = "";
+        String mainMenuUrl = "";
+
+        Boolean requireClientMod;
+        int pageEventsPerSecond = 20;
+        Boolean updateNotifyInChat;
+        List<String> trustedCommandOrigins = new ArrayList<>();
+
+        // Not used by the plugin yet; kept so a mod server's file survives the trip.
+        String deathScreenUrl = "";
+        Boolean serveBundledPages;
+        String bundledPagesDir = "web";
+        int assetBytesPerSecond = 4 * 1024 * 1024;
+        List<String> pagePlaceholders = new ArrayList<>();
+    }
+
+    private final Path path;
+    private final Logger logger;
+    private volatile Data data = new Data();
+
+    PaperConfig(Path path, Logger logger) {
+        this.path = path;
+        this.logger = logger;
+    }
+
+    /** Reads the file, creating it, and a token secret, when missing. Keeps the old settings on a broken file. */
+    void load() {
+        try {
+            Files.createDirectories(path.getParent());
+            Data read = new Data();
+            if (Files.isRegularFile(path)) {
+                Data parsed = GSON.fromJson(Files.readString(path, StandardCharsets.UTF_8), Data.class);
+                if (parsed != null) {
+                    read = parsed;
+                }
+            }
+            boolean write = !Files.isRegularFile(path);
+            if (read.tokenSecretBase64 == null || read.tokenSecretBase64.isBlank()) {
+                byte[] secret = new byte[32];
+                new SecureRandom().nextBytes(secret);
+                read.tokenSecretBase64 = Base64.getEncoder().encodeToString(secret);
+                logger.info("Generated a token secret in " + path
+                        + ". Give your web backend the same secret to verify tokens.");
+                write = true;
+            }
+            clean(read);
+            data = read;
+            if (write) {
+                Files.writeString(path, GSON.toJson(read), StandardCharsets.UTF_8);
+            }
+            warnAboutHostedPages();
+        } catch (IOException | JsonParseException e) {
+            logger.severe("Could not read " + path + ", keeping the previous settings: " + e.getMessage());
+        }
+    }
+
+    private static void clean(Data d) {
+        if (d.tokenTtlSeconds < 60) {
+            d.tokenTtlSeconds = 900;
+        }
+        if (d.queryParamName == null || d.queryParamName.isBlank()) {
+            d.queryParamName = "webgui_token";
+        }
+        d.autoHudUrl = d.autoHudUrl == null ? "" : d.autoHudUrl.trim();
+        d.mainMenuUrl = d.mainMenuUrl == null ? "" : d.mainMenuUrl.trim();
+        List<String> origins = new ArrayList<>();
+        if (d.trustedCommandOrigins != null) {
+            for (String o : d.trustedCommandOrigins) {
+                if (o != null && !o.isBlank()) {
+                    origins.add(o.trim());
+                }
+            }
+        }
+        d.trustedCommandOrigins = origins;
+    }
+
+    private void warnAboutHostedPages() {
+        for (String url : List.of(autoHudUrl(), mainMenuUrl())) {
+            if (Pages.isHosted(url)) {
+                logger.warning(url + " is a page the server hosts. The plugin cannot serve those yet,"
+                        + " so players will see an error instead: host it on the web and use its https:// address.");
+            }
+        }
+    }
+
+    boolean enableTokens() {
+        return data.enableTokens == null || data.enableTokens;
+    }
+
+    int tokenTtlSeconds() {
+        return Math.max(60, data.tokenTtlSeconds);
+    }
+
+    String queryParamName() {
+        return data.queryParamName;
+    }
+
+    byte[] tokenSecret() {
+        try {
+            return Base64.getDecoder().decode(data.tokenSecretBase64.trim());
+        } catch (IllegalArgumentException e) {
+            logger.severe("tokenSecretBase64 in " + path + " is not valid base64; pages get no token.");
+            return new byte[0];
+        }
+    }
+
+    boolean autoHudOnJoin() {
+        return data.autoHudOnJoin == null || data.autoHudOnJoin;
+    }
+
+    String autoHudUrl() {
+        return data.autoHudUrl;
+    }
+
+    String mainMenuUrl() {
+        return data.mainMenuUrl;
+    }
+
+    boolean requireClientMod() {
+        return data.requireClientMod != null && data.requireClientMod;
+    }
+
+    int pageEventsPerSecond() {
+        return data.pageEventsPerSecond;
+    }
+
+    boolean updateNotifyInChat() {
+        return data.updateNotifyInChat == null || data.updateNotifyInChat;
+    }
+
+    List<String> trustedCommandOrigins() {
+        return List.copyOf(data.trustedCommandOrigins);
+    }
+
+    /** Whether a player without the mod would miss something here, which decides whether to tell them. */
+    boolean usesPages() {
+        return !mainMenuUrl().isEmpty() || (autoHudOnJoin() && !autoHudUrl().isEmpty());
+    }
+}

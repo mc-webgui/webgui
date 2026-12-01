@@ -180,6 +180,14 @@ def unpackJcef = tasks.register('unpackJcef', Copy) {
 
 sourceSets.main.output.dir(layout.buildDirectory.dir('jcef-classes'), builtBy: unpackJcef)
 
+// --- The protocol ---
+//
+// Shared with the Paper plugin: the protocol's constants and codecs, the signed token, the URL
+// builder and the rate limiter, in plain Java with no game imports. Compiled into the mod as
+// its own sources rather than shipped as a library, so players get nothing new to install; the
+// plugin compiles the same directory. The tests check the mod's codecs write the same bytes.
+sourceSets.main.java.srcDir rootProject.file('protocol/src/main/java')
+
 // --- Testing ---
 dependencies {
     testImplementation platform("org.junit:junit-bom:5.10.2")

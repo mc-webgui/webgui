@@ -36,3 +36,7 @@ stonecutter {
 }
 
 rootProject.name = 'webgui'
+
+// The Paper plugin: a plain Java build next to the mod's Stonecutter targets. It shares the
+// protocol sources in protocol/ with them and is released with the same version.
+include 'paper'

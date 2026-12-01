@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+}
+
+group = 'land.webgui'
+// Released together with the mod, under the same number.
+version = rootProject.property('mod_version')
+base.archivesName = 'webgui-paper'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+sourceSets {
+    // The protocol the mod speaks, from the same sources, and the tests that pin its bytes.
+    main.java.srcDir rootProject.file('protocol/src/main/java')
+    test.java.srcDir rootProject.file('protocol/src/test/java')
+}
+
+dependencies {
+    // The oldest Paper the mod supports. Plugin messaging and commands have not changed
+    // since, so one jar built against it loads on every newer server.
+    compileOnly 'io.papermc.paper:paper-api:1.20.1-R0.1-SNAPSHOT'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+java {
+    toolchain {
+        // Whatever JDK runs Gradle; the bytecode level is pinned by `release` below.
+        languageVersion = JavaLanguageVersion.of(JavaVersion.current().majorVersion)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property 'version', version
+    filesMatching('plugin.yml') {
+        expand version: version
+    }
+}
