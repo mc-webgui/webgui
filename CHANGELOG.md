@@ -3,6 +3,7 @@
 ## 2.1.0 - Unreleased
 
 ### Added
+- **`client.language`** — the language the game is set to, such as `en_us` or `ru_ru`, so a page can pick its own translation to match. `navigator.language` is the operating system's, which is not always what the player plays in. Also available as `{player_language}` in the URL of a GUI bound to an entity; empty on 1.20.1 servers, which do not keep it. ([#47](https://github.com/mc-webgui/webgui/issues/47))
 
 ## 2.0.2 - 2026-12-01
 
