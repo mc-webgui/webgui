@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 - Unreleased
+## 2.1.0 - 2026-12-01
 
 ### Added
 - **The game's font, for pages.** `window.webgui.gameFont` is a stylesheet that declares `font-family: "Minecraft"`: link it and set the family, and a page's text looks like the game's, Cyrillic and accented Latin included. The font is built from the game's own bitmap sheets, from the player's resource packs, into a TrueType file where every pixel is a square, so at sizes that are multiples of 8px it is as crisp as in the game. No font file to ship, and no licence to worry about. Characters the game draws with its fallback unifont are left to the browser's fallback font. ([#44](https://github.com/mc-webgui/webgui/issues/44))
