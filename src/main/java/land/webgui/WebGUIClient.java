@@ -11,11 +11,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 //? } else {
 /*import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;*/
@@ -153,6 +155,24 @@ public final class WebGUIClient
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> WebBrowser.shutdown());
 
+        // Chat for pages. The action bar arrives as a game message too, with overlay set;
+        // it is not chat, and a server that animates it would flood the page.
+        ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, receivedAt) -> {
+            //? if >=1.21.5 {
+            java.util.UUID id = sender != null ? sender.id() : null;
+            String name = sender != null ? sender.name() : null;
+            //? } else {
+            /*java.util.UUID id = sender != null ? sender.getId() : null;
+            String name = sender != null ? sender.getName() : null;
+            *///? }
+            WebviewChatBridge.onMessage(message, "chat", id, name);
+        });
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) {
+                WebviewChatBridge.onMessage(message, "system", null, null);
+            }
+        });
+
         // Leaving a world (disconnect / exit to title) tears down any server-opened HUD or GUI
         // browser so it doesn't keep rendering in the background on the main menu.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(WebGUIClient::onLeaveWorld));
@@ -229,10 +249,25 @@ public final class WebGUIClient
         NeoForge.EVENT_BUS.addListener(WebGUIClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(WebGUIClient::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(WebGUIClient::onScreenOpening);
+        NeoForge.EVENT_BUS.addListener(WebGUIClient::onChatReceived);
         // GameShuttingDownEvent, not ClientStoppingEvent: it has sat in the same package on
         // every NeoForge this mod builds for, while the client one does not exist at all on
         // the oldest of them.
         NeoForge.EVENT_BUS.addListener(WebGUIClient::onGameShuttingDown);
+    }
+
+    // Chat for pages; see the Fabric registration for why the action bar is left out.
+    private static void onChatReceived(ClientChatReceivedEvent event) {
+        if (event instanceof ClientChatReceivedEvent.System system && system.isOverlay()) {
+            return;
+        }
+        if (event.isSystem()) {
+            WebviewChatBridge.onMessage(event.getMessage(), "system", null, null);
+            return;
+        }
+        var bound = event.getBoundChatType();
+        WebviewChatBridge.onMessage(event.getMessage(), "chat", event.getSender(),
+                bound != null ? bound.name().getString() : null);
     }
 
     private static void onGameShuttingDown(GameShuttingDownEvent event) {

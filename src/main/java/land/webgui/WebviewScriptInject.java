@@ -100,6 +100,12 @@ public final class WebviewScriptInject {
                         description: t.description, icon: t.icon, duration: t.duration });
                     };
                   }
+                  if (typeof window.webgui.sendChat !== 'function') {
+                    // Says something in chat as the player; trusted origins only.
+                    window.webgui.sendChat = function (message) {
+                      window.webgui.postToGame({ channel: 'chat', message: String(message) });
+                    };
+                  }
                   if (typeof window.webgui.respawn !== 'function') {
                     window.webgui.respawn = function () {
                       window.webgui.postToGame({ channel: 'respawn' });

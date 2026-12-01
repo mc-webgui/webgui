@@ -70,6 +70,20 @@ public final class WebviewClientEmit {
         executeJs(main, js);
     }
 
+    /**
+     * Like {@link #dispatch}, but only to pages whose origin the server trusts — for what the
+     * player would not want any page to see.
+     */
+    static void dispatchToTrusted(String eventName, String jsonPayload) {
+        String js = "(function(){var d=" + jsonPayload + ";"
+                + "window.dispatchEvent(new CustomEvent('webgui:'+" + GSON.toJson(eventName) + ",{detail:d}));"
+                + "})();";
+        WebBrowser main = WebSession.browser();
+        WebBrowser hud  = WebSession.hudBrowser();
+        if (main != null && WebGUITrustedOrigins.isTrusted(main.getURL())) executeJs(main, js);
+        if (hud != null && hud != main && WebGUITrustedOrigins.isTrusted(hud.getURL())) executeJs(hud, js);
+    }
+
     private static void executeJs(WebBrowser browser, String js) {
         try {
             String url = browser.getURL();
