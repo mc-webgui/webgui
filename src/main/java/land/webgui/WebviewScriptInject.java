@@ -106,6 +106,31 @@ public final class WebviewScriptInject {
                       window.webgui.postToGame({ channel: 'chat', message: String(message) });
                     };
                   }
+                  if (typeof window.webgui.resolvePlaceholders !== 'function') {
+                    // Values of Text Placeholder API placeholders the server chose to share.
+                    // Resolves to { 'player:playtime': '3h 12m', ... }; a key the server does
+                    // not share comes back as null.
+                    window.webgui.resolvePlaceholders = function (keys) {
+                      var id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+                      return new Promise(function (resolve, reject) {
+                        var done = false;
+                        function onReply(e) {
+                          var r = e.detail || {};
+                          if (r.id !== id) return;
+                          done = true;
+                          window.removeEventListener('webgui:webgui:placeholders', onReply);
+                          if (r.error) reject(new Error(r.error)); else resolve(r.values || {});
+                        }
+                        window.addEventListener('webgui:webgui:placeholders', onReply);
+                        window.webgui.postToGame({ channel: 'webgui:placeholders', id: id, keys: keys || [] });
+                        setTimeout(function () {
+                          if (done) return;
+                          window.removeEventListener('webgui:webgui:placeholders', onReply);
+                          reject(new Error('no answer from the server'));
+                        }, 5000);
+                      });
+                    };
+                  }
                   if (typeof window.webgui.respawn !== 'function') {
                     window.webgui.respawn = function () {
                       window.webgui.postToGame({ channel: 'respawn' });
