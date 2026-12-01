@@ -165,7 +165,9 @@ public final class WebGUIClient
             /*java.util.UUID id = sender != null ? sender.getId() : null;
             String name = sender != null ? sender.getName() : null;
             *///? }
-            WebviewChatBridge.onMessage(message, "chat", id, name);
+            // No profile means a message no player sent, such as /say from the console:
+            // system, as NeoForge reports it too.
+            WebviewChatBridge.onMessage(message, id != null ? "chat" : "system", id, name);
         });
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay) {
