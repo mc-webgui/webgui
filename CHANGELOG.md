@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 - Unreleased
+
+The Paper plugin only; the mod stays at 2.3.1, unchanged. With this the plugin does everything the mod's server side does.
+
+### Added
+- **GUIs bound to entities, on Paper.** `/webgui bind entity <entities> <url> [cancel_interaction]` and `/webgui unbind entity <entities>`, with the mod's syntax: right-clicking a bound villager, armor stand or any other entity opens its page, with `{entity_id}`, `{entity_type}`, `{player_name}`, `{player_uuid}` and `{player_language}` in the URL filled in and the entity's details in `webgui.entity`. Other plugins use `WebGUI.bindEntity`, `unbindEntity` and `getEntityBinding`. A binding is kept on the entity itself, so it survives restarts and goes away with the entity. ([#72](https://github.com/mc-webgui/webgui/issues/72))
+
 ## 2.4.0 - 2026-12-01
 
 The Paper plugin only; the mod stays at 2.3.1, unchanged. The plugin catches up with the mod on everything but GUIs bound to entities.
