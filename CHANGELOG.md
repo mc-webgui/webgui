@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 - Unreleased
+## 2.2.0 - 2026-12-01
 
 ### Added
 - **Minecraft 26.1 – 26.1.2 on Fabric.** One build covers the whole 26.1 line, as Fabric API does; NeoForge stays on 26.1.2, the only 26.1 version it has stable builds for. ([#61](https://github.com/mc-webgui/webgui/issues/61))
