@@ -26,16 +26,21 @@ jobs:
           - version: 1.21.1-neoforge
           - version: 1.21.11-neoforge
             smoke: true
-          # Minecraft 26 gets the server smoke test too: the dev server was
-          # broken on both 26 targets for months precisely because nothing
-          # booted one in CI.
+          # Every Minecraft 26 target gets the server smoke test too: the dev
+          # server was broken on the 26 targets for months precisely because
+          # nothing booted one in CI.
           - version: 26.2-neoforge
             smoke: true
           - version: 26.1.2-neoforge
             smoke: true
+          - version: 26.1.2-fabric
+            smoke: true
           - version: 26.2-fabric
+            smoke: true
           - version: 26.3-fabric
+            smoke: true
           - version: 26.3-neoforge
+            smoke: true
     steps:
       - uses: actions/checkout@v4
 

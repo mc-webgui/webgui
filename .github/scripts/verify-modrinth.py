@@ -10,11 +10,12 @@ import sys
 
 EXPECTED = {
     "mc1.20.1-fabric":    ("fabric",   "1.20.1"),
-    "mc1.21.1-fabric":    ("fabric",   "1.21.1"),
+    "mc1.21.1-fabric":    ("fabric",   "1.21", "1.21.1"),
     "mc1.21.11-fabric":   ("fabric",   "1.21.11"),
-    "mc1.21.1-neoforge":  ("neoforge", "1.21.1"),
+    "mc1.21.1-neoforge":  ("neoforge", "1.21", "1.21.1"),
     "mc1.21.11-neoforge": ("neoforge", "1.21.11"),
     "mc26.1.2-neoforge":  ("neoforge", "26.1.2"),
+    "mc26.1.2-fabric":    ("fabric",   "26.1.2"),
     "mc26.2-neoforge":    ("neoforge", "26.2"),
     "mc26.2-fabric":      ("fabric",   "26.2"),
     "mc26.3-fabric":      ("fabric",   "26.3"),
@@ -27,7 +28,7 @@ def main(version, path):
         published = {v["version_number"]: v for v in json.load(f)}
 
     broken = []
-    for suffix, (loader, game) in EXPECTED.items():
+    for suffix, (loader, *games) in EXPECTED.items():
         name = f"{version}+{suffix}"
         got = published.get(name)
         if got is None:
@@ -38,8 +39,9 @@ def main(version, path):
             problems.append("no file")
         if loader not in got.get("loaders", []):
             problems.append(f"loaders={got.get('loaders')}")
-        if game not in got.get("game_versions", []):
-            problems.append(f"game_versions={got.get('game_versions')}")
+        missing = [g for g in games if g not in got.get("game_versions", [])]
+        if missing:
+            problems.append(f"game_versions={got.get('game_versions')}, missing {missing}")
         if problems:
             broken.append(f"{name}: " + ", ".join(problems))
         else:
