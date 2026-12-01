@@ -12,7 +12,8 @@ User documentation: <https://webgui.space/guide/paper>. Tracking issue: #48.
 | `PaperConfig` | `plugins/WebGUI/server.json`, with the mod's field names. |
 | `Clients` | The handshake, what a client gets on join, and players without WebGUI. |
 | `Pages` | Everything sent to a client, with the player's signed token on page URLs. |
-| `Commands` | `/webgui gui`, `hud`, `emit`, `toast`, `reload`, `status`. |
+| `Commands` | `/webgui gui`, `hud`, `emit`, `toast`, `bind`, `unbind`, `reload`, `status`. |
+| `EntityBindings` | GUIs bound to entities, stored in each entity's persistent data. |
 | `PaperAssets`, `StarterPages` | Pages the server hosts, from `plugins/WebGUI/web/`, as `webgui://` URLs. |
 | `Placeholders` | PlaceholderAPI in page URLs and for `resolvePlaceholders`. |
 | `DeathScreens` | The death details sent to the page that replaces the death screen. |
@@ -35,6 +36,3 @@ The jar is `paper/build/libs/webgui-paper-<version>.jar`. It is compiled against
 
 For a manual test, put the jar in a Paper server's `plugins/` and join with a client running the WebGUI mod. `/webgui status` shows which players have WebGUI and which channels their client registered.
 
-## Not yet
-
-Compared with the mod's server side: GUIs bound to entities (#72).

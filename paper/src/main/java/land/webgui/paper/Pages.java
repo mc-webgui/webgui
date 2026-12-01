@@ -35,8 +35,20 @@ final class Pages {
      * @throws IllegalArgumentException when the URL, with its token, is longer than a client accepts
      */
     boolean open(Player player, int mode, String url) {
-        return send(player, Protocol.Channel.OPEN_WEB,
-                new Payloads.OpenWeb(Protocol.VERSION, mode, withToken(player, url)).encode());
+        byte[] open = new Payloads.OpenWeb(Protocol.VERSION, mode, withToken(player, url)).encode();
+        // A page opened any other way has no entity behind it; clear what a bound one left.
+        send(player, Protocol.Channel.ENTITY_CONTEXT, new Payloads.EntityContext("null").encode());
+        return send(player, Protocol.Channel.OPEN_WEB, open);
+    }
+
+    /** Opens a page for an entity the player clicked, and tells it which, as {@code webgui.entity}. */
+    boolean open(Player player, int mode, String url, String entityJson) {
+        byte[] open = new Payloads.OpenWeb(Protocol.VERSION, mode, withToken(player, url)).encode();
+        if (!send(player, Protocol.Channel.OPEN_WEB, open)) {
+            return false;
+        }
+        send(player, Protocol.Channel.ENTITY_CONTEXT, new Payloads.EntityContext(entityJson).encode());
+        return true;
     }
 
     boolean emit(Player player, String eventName, String json) {

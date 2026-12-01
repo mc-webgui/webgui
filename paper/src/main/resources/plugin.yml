@@ -14,6 +14,8 @@ commands:
       /webgui hud <targets> <url>
       /webgui emit <targets> <event> <json>
       /webgui toast <targets> <title> [description]
+      /webgui bind entity <entities> <url> [cancel_interaction]
+      /webgui unbind entity <entities>
       /webgui reload
       /webgui status [targets]
 
@@ -26,6 +28,8 @@ permissions:
       webgui.command.hud: true
       webgui.command.emit: true
       webgui.command.toast: true
+      webgui.command.bind: true
+      webgui.command.unbind: true
       webgui.command.reload: true
       webgui.command.status: true
   webgui.command.gui:
@@ -39,6 +43,12 @@ permissions:
     default: op
   webgui.command.toast:
     description: Show players a toast.
+    default: op
+  webgui.command.bind:
+    description: Bind a page to entities.
+    default: op
+  webgui.command.unbind:
+    description: Remove entities' page bindings.
     default: op
   webgui.command.reload:
     description: Re-read plugins/WebGUI/server.json.
