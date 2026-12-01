@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.4.0 - Unreleased
+## 2.4.0 - 2026-12-01
 
-The Paper plugin catches up with the mod on everything but GUIs bound to entities.
+The Paper plugin only; the mod stays at 2.3.1, unchanged. The plugin catches up with the mod on everything but GUIs bound to entities.
 
 ### Added
 - **Pages the server hosts, on Paper.** Put files in `plugins/WebGUI/web/` and open them as `webgui://page.html`, sent down the player's own connection: no web host, no port to open. The first start creates a starter `index.html` and `hud.html`, and `autoHudUrl` and `mainMenuUrl` point at them, as on the mod. Edit a file and run `/webgui reload`, and the pages players have open refresh. ([#74](https://github.com/mc-webgui/webgui/issues/74))
