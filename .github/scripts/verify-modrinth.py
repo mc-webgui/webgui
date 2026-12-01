@@ -24,12 +24,14 @@ EXPECTED = {
 }
 
 
-def main(version, path):
+def main(version, path, loaders=None):
     with open(path, encoding="utf-8") as f:
         published = {v["version_number"]: v for v in json.load(f)}
 
     broken = []
     for suffix, (loader, *games) in EXPECTED.items():
+        if loaders is not None and loader not in loaders:
+            continue
         name = f"{version}+{suffix}"
         got = published.get(name)
         if got is None:
@@ -58,4 +60,7 @@ def main(version, path):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1], sys.argv[2]))
+    # Optional third argument: the loaders this release published, comma-separated. A release
+    # that left the mod or the plugin alone is not expected to have published it.
+    only = set(filter(None, sys.argv[3].split(","))) if len(sys.argv) > 3 else None
+    sys.exit(main(sys.argv[1], sys.argv[2], only))
