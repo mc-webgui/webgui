@@ -105,6 +105,15 @@ public final class WebGUIAssetServer {
         return server == null ? "" : origin() + "/" + gameToken + "/game/";
     }
 
+    /**
+     * A stylesheet declaring the game's font as {@code font-family: "Minecraft"}, built from
+     * the player's resource packs. Empty if no port could be had.
+     */
+    public static synchronized String gameFontStylesheet() {
+        String base = gameAssetsBase();
+        return base.isEmpty() ? "" : origin() + "/" + gameToken + "/font/minecraft.css";
+    }
+
     private static void ensureBound() {
         if (server != null) {
             return;
@@ -236,6 +245,10 @@ public final class WebGUIAssetServer {
                 return;
             }
             String game = gameToken;
+            if (!game.isEmpty() && raw.startsWith("/" + game + "/font/")) {
+                serveGameFont(exchange, raw.substring(game.length() + 7), "HEAD".equals(method));
+                return;
+            }
             if (!game.isEmpty() && raw.startsWith("/" + game + "/game/")) {
                 serveGameAsset(exchange, raw.substring(game.length() + 7), "HEAD".equals(method));
                 return;
@@ -297,6 +310,28 @@ public final class WebGUIAssetServer {
             // screen, and nothing else would say why.
             WebGUIMod.LOGGER.warn("webgui: page request failed for {}: {}",
                     exchange.getRequestURI(), e.toString());
+        }
+    }
+
+    /** The game's font as a stylesheet and the TrueType file it points at; see WebGUIGameFont. */
+    private static void serveGameFont(HttpExchange exchange, String file, boolean headOnly) throws IOException {
+        switch (file) {
+            case "minecraft.css" -> respond(exchange, 200, "text/css; charset=utf-8",
+                    WebGUIGameFont.stylesheet(), null, headOnly);
+            case "minecraft.ttf" -> {
+                byte[] font;
+                try {
+                    font = WebGUIGameFont.font();
+                } catch (Exception e) {
+                    WebGUIMod.LOGGER.warn("webgui: could not build the game font: {}", e.toString());
+                    respond(exchange, 500, "text/plain; charset=utf-8",
+                            "Could not build the game font".getBytes(StandardCharsets.UTF_8), null, false);
+                    return;
+                }
+                respond(exchange, 200, "font/ttf", font, null, headOnly);
+            }
+            default -> respond(exchange, 404, "text/plain; charset=utf-8",
+                    "Not found".getBytes(StandardCharsets.UTF_8), null, false);
         }
     }
 

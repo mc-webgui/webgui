@@ -21,6 +21,7 @@ public final class WebviewScriptInject {
         // it would turn this whole script into a syntax error at the worst moment.
         String base = GSON.toJson(assetsBase == null ? "" : assetsBase);
         String gameAssets = GSON.toJson(WebGUIAssetServer.gameAssetsBase());
+        String gameFont = GSON.toJson(WebGUIAssetServer.gameFontStylesheet());
         return """
                 (function () {
                   if (typeof window.webgui === 'undefined') window.webgui = {};
@@ -33,7 +34,10 @@ public final class WebviewScriptInject {
                   window.webgui.isHud = %s;
                   // The game's own resources, as the player's resource packs have them:
                   // gameAssets + 'minecraft/textures/item/diamond.png'.
-                  window.webgui.gameAssets = %s;""".formatted(base, hudMode, gameAssets) + """
+                  window.webgui.gameAssets = %s;
+                  // A stylesheet declaring the game's own font as "Minecraft":
+                  // <link rel="stylesheet" href="..."> and font-family: Minecraft.
+                  window.webgui.gameFont = %s;""".formatted(base, hudMode, gameAssets, gameFont) + """
 
                   // webgui://whatever.html, as a link a page can actually click.
                   //
