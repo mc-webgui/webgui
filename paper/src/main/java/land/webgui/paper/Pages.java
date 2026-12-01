@@ -15,17 +15,17 @@ import org.bukkit.plugin.Plugin;
  */
 final class Pages {
 
+    /** The page event a toast travels as, so it needs no channel of its own. */
+    static final String TOAST_EVENT = "webgui:toast";
+
     private final Plugin plugin;
     private final PaperConfig config;
+    private final Placeholders placeholders;
 
-    Pages(Plugin plugin, PaperConfig config) {
+    Pages(Plugin plugin, PaperConfig config, Placeholders placeholders) {
         this.plugin = plugin;
         this.config = config;
-    }
-
-    /** A {@code webgui://} page, which the server would have to host. */
-    static boolean isHosted(String url) {
-        return url != null && url.trim().regionMatches(true, 0, "webgui://", 0, 9);
+        this.placeholders = placeholders;
     }
 
     /**
@@ -53,12 +53,39 @@ final class Pages {
                 new Payloads.TrustedOrigins(String.join("\n", origins)).encode());
     }
 
+    /**
+     * The death page, with what killed the player as JSON. Sent on join with empty info as well, so
+     * the client knows before anyone dies whether to hold back the vanilla screen; deciding at
+     * death time would race the vanilla death packet.
+     */
+    boolean deathScreen(Player player, String url, String infoJson) {
+        String u = url == null || url.isBlank() ? "" : withToken(player, url);
+        return send(player, Protocol.Channel.DEATH_SCREEN,
+                new Payloads.DeathScreen(u, infoJson == null ? "" : infoJson).encode());
+    }
+
+    /**
+     * A toast in the corner of the player's screen, drawn like an advancement. A client older than
+     * 2.1.0 hands the event to an open page instead of showing it.
+     */
+    boolean toast(Player player, String title, String description, String icon) {
+        com.google.gson.JsonObject spec = new com.google.gson.JsonObject();
+        spec.addProperty("title", title);
+        if (description != null && !description.isBlank()) {
+            spec.addProperty("description", description);
+        }
+        if (icon != null && !icon.isBlank()) {
+            spec.addProperty("icon", icon);
+        }
+        return emit(player, TOAST_EVENT, spec.toString());
+    }
+
     boolean hello(Player player, String version) {
         return send(player, Protocol.Channel.HELLO, new Payloads.Hello(Protocol.VERSION, version).encode());
     }
 
     String withToken(Player player, String url) {
-        String u = url == null ? "" : url.trim();
+        String u = url == null ? "" : placeholders.expandUrl(player, url.trim());
         if (u.isEmpty() || !config.enableTokens()) {
             return u;
         }
@@ -67,7 +94,7 @@ final class Pages {
         return token.isEmpty() ? u : UrlBuilder.appendQueryParam(u, config.queryParamName(), token);
     }
 
-    private boolean send(Player player, Protocol.Channel channel, byte[] payload) {
+    boolean send(Player player, Protocol.Channel channel, byte[] payload) {
         if (!listens(player, channel)) {
             return false;
         }

@@ -50,6 +50,18 @@ public final class WebGUI {
         return plugin().pages().emit(player, eventName, json);
     }
 
+    /**
+     * Shows a toast in the corner of the player's screen, drawn like an advancement, with no page
+     * open. It stays up after any page closes.
+     *
+     * @param description the second line, or null
+     * @param icon        an item id such as {@code minecraft:diamond}, or null
+     * @return false when the client cannot receive it
+     */
+    public static boolean showToast(Player player, String title, String description, String icon) {
+        return plugin().pages().toast(player, title, description, icon);
+    }
+
     /** Sets the page the player's main-menu key opens; empty clears it. */
     public static boolean sendMainMenuUrl(Player player, String url) {
         return plugin().pages().mainMenu(player, url);
