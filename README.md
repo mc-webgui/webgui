@@ -53,7 +53,7 @@ Pages do not have to look like Minecraft: a tactical shooter and a city roleplay
 
 Chromium (~150 MB) is downloaded on first launch, once per machine, outside the game folder.
 
-A Paper server can use the WebGUI plugin instead of the mod; players still need the client mod. See [WebGUI for Paper](https://webgui.space/guide/paper).
+A Paper server can use the WebGUI plugin instead of the mod; players still need the client mod. See [WebGUI for Paper](https://webgui.space/guide/paper.html).
 
 ---
 

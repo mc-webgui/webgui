@@ -2,7 +2,7 @@
 
 The server side of WebGUI as a Paper plugin. Players use the same WebGUI client mod as on a Fabric or NeoForge server; the plugin speaks the same protocol, from the same sources (`../protocol`), and is released with the mod under the same version.
 
-User documentation: <https://webgui.space/guide/paper>. Tracking issue: #48.
+User documentation: <https://webgui.space/guide/paper.html>. Tracking issue: #48.
 
 ## Layout
 
