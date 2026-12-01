@@ -10,6 +10,8 @@ base.archivesName = 'webgui-paper'
 repositories {
     mavenCentral()
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+    // PlaceholderAPI, compiled against and never shipped: it is an optional plugin of its own.
+    maven { url = 'https://repo.extendedclip.com/releases/' }
 }
 
 sourceSets {
@@ -22,6 +24,7 @@ dependencies {
     // The oldest Paper the mod supports. Plugin messaging and commands have not changed
     // since, so one jar built against it loads on every newer server.
     compileOnly 'io.papermc.paper:paper-api:1.20.1-R0.1-SNAPSHOT'
+    compileOnly 'me.clip:placeholderapi:2.11.6'
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

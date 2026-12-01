@@ -1,4 +1,4 @@
-package land.webgui.server;
+package land.webgui.protocol;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The asset store decides which bytes leave the server, so its path handling and its
  * limits are the parts worth testing directly. Touches no Minecraft classes.
  */
-class WebviewAssetStoreTest {
+class AssetStoreTest {
 
     private static void write(Path file, String content) throws IOException {
         Files.createDirectories(file.getParent());
@@ -31,14 +31,14 @@ class WebviewAssetStoreTest {
         write(root.resolve("index.html"), "<h1>hi</h1>");
         write(root.resolve("assets/app.js"), "console.log(1)");
 
-        WebviewAssetStore store = WebviewAssetStore.scan(root);
+        AssetStore store = AssetStore.scan(root);
 
         assertEquals(2, store.fileCount());
-        WebviewAssetStore.Asset page = store.find("index.html");
+        AssetStore.Asset page = store.find("index.html");
         assertNotNull(page);
         assertEquals("text/html; charset=utf-8", page.contentType());
         assertEquals(11, page.size());
-        assertEquals(WebviewAssetStore.sha256("<h1>hi</h1>".getBytes(StandardCharsets.UTF_8)), page.sha256());
+        assertEquals(AssetStore.sha256("<h1>hi</h1>".getBytes(StandardCharsets.UTF_8)), page.sha256());
         assertEquals("text/javascript; charset=utf-8", store.find("assets/app.js").contentType());
     }
 
@@ -46,7 +46,7 @@ class WebviewAssetStoreTest {
     void nestedPathsUseForwardSlashesOnEveryPlatform(@TempDir Path root) throws IOException {
         write(root.resolve("a").resolve("b").resolve("c.css"), "body{}");
 
-        WebviewAssetStore store = WebviewAssetStore.scan(root);
+        AssetStore store = AssetStore.scan(root);
 
         assertNotNull(store.find("a/b/c.css"));
         // The same file requested the way a Windows path would spell it.
@@ -55,7 +55,7 @@ class WebviewAssetStoreTest {
 
     @Test
     void missingDirectoryIsAnEmptyStoreRatherThanAFailure(@TempDir Path root) {
-        WebviewAssetStore store = WebviewAssetStore.scan(root.resolve("nope"));
+        AssetStore store = AssetStore.scan(root.resolve("nope"));
 
         assertTrue(store.isEmpty());
         assertEquals(0, store.totalBytes());
@@ -69,7 +69,7 @@ class WebviewAssetStoreTest {
         write(root.resolve("index.html"), "public");
         write(tmp.resolve("secret.txt"), "private");
 
-        WebviewAssetStore store = WebviewAssetStore.scan(root);
+        AssetStore store = AssetStore.scan(root);
 
         assertNull(store.find("../secret.txt"));
         assertNull(store.find("..\\secret.txt"));
@@ -79,23 +79,23 @@ class WebviewAssetStoreTest {
 
     @Test
     void normalizeCollapsesEquivalentSpellingsOfOnePath() {
-        assertEquals("a/b.js", WebviewAssetStore.normalizeRequest("/a/b.js"));
-        assertEquals("a/b.js", WebviewAssetStore.normalizeRequest("./a/./b.js"));
-        assertEquals("a/b.js", WebviewAssetStore.normalizeRequest("a//b.js"));
-        assertEquals("a/b.js", WebviewAssetStore.normalizeRequest("x/../a/b.js"));
-        assertEquals("a/b.js", WebviewAssetStore.normalizeRequest("a/b.js?v=2"));
-        assertEquals("a/b.js", WebviewAssetStore.normalizeRequest("a/b.js#top"));
+        assertEquals("a/b.js", AssetStore.normalizeRequest("/a/b.js"));
+        assertEquals("a/b.js", AssetStore.normalizeRequest("./a/./b.js"));
+        assertEquals("a/b.js", AssetStore.normalizeRequest("a//b.js"));
+        assertEquals("a/b.js", AssetStore.normalizeRequest("x/../a/b.js"));
+        assertEquals("a/b.js", AssetStore.normalizeRequest("a/b.js?v=2"));
+        assertEquals("a/b.js", AssetStore.normalizeRequest("a/b.js#top"));
         // Climbing past the root leaves nothing rather than escaping.
-        assertEquals("secret", WebviewAssetStore.normalizeRequest("../../secret"));
+        assertEquals("secret", AssetStore.normalizeRequest("../../secret"));
     }
 
     @Test
     void oversizedFilesAreSkippedAndReported(@TempDir Path root) throws IOException {
         Files.createDirectories(root);
-        Files.write(root.resolve("huge.bin"), new byte[(int) WebviewAssetStore.MAX_FILE_BYTES + 1]);
+        Files.write(root.resolve("huge.bin"), new byte[(int) AssetStore.MAX_FILE_BYTES + 1]);
         write(root.resolve("small.html"), "ok");
 
-        WebviewAssetStore store = WebviewAssetStore.scan(root);
+        AssetStore store = AssetStore.scan(root);
 
         assertNull(store.find("huge.bin"));
         assertNotNull(store.find("small.html"));
@@ -109,7 +109,7 @@ class WebviewAssetStoreTest {
     void readReturnsTheScannedBytes(@TempDir Path root) throws IOException {
         write(root.resolve("index.html"), "<h1>hi</h1>");
 
-        WebviewAssetStore store = WebviewAssetStore.scan(root);
+        AssetStore store = AssetStore.scan(root);
 
         assertEquals("<h1>hi</h1>", new String(store.read("index.html"), StandardCharsets.UTF_8));
         assertEquals("<h1>hi</h1>", new String(store.read("/index.html"), StandardCharsets.UTF_8));
@@ -119,7 +119,7 @@ class WebviewAssetStoreTest {
     void readRefusesAFileEditedSinceTheScan(@TempDir Path root) throws IOException {
         Path page = root.resolve("index.html");
         write(page, "original");
-        WebviewAssetStore store = WebviewAssetStore.scan(root);
+        AssetStore store = AssetStore.scan(root);
 
         // The directory belongs to the operator and they may edit it while the server
         // runs. Handing back bytes whose hash no longer matches would make the client's
@@ -133,7 +133,7 @@ class WebviewAssetStoreTest {
     void readOfAnUnknownPathIsNull(@TempDir Path root) throws IOException {
         write(root.resolve("index.html"), "hi");
 
-        assertNull(WebviewAssetStore.scan(root).read("nope.html"));
+        assertNull(AssetStore.scan(root).read("nope.html"));
     }
 
     // --- manifest ------------------------------------------------------------
@@ -142,9 +142,9 @@ class WebviewAssetStoreTest {
     void manifestRoundTrips(@TempDir Path root) throws IOException {
         write(root.resolve("index.html"), "<h1>hi</h1>");
         write(root.resolve("assets/app.js"), "console.log(1)");
-        WebviewAssetStore store = WebviewAssetStore.scan(root);
+        AssetStore store = AssetStore.scan(root);
 
-        Map<String, WebviewAssetStore.Asset> parsed = WebviewAssetStore.parseManifest(store.toManifest());
+        Map<String, AssetStore.Asset> parsed = AssetStore.parseManifest(store.toManifest());
 
         assertEquals(store.assets(), parsed);
     }
@@ -152,28 +152,28 @@ class WebviewAssetStoreTest {
     @Test
     void revisionChangesWithContentAndNotWithARescan(@TempDir Path root) throws IOException {
         write(root.resolve("index.html"), "one");
-        String before = WebviewAssetStore.scan(root).revision();
+        String before = AssetStore.scan(root).revision();
 
-        assertEquals(before, WebviewAssetStore.scan(root).revision());
+        assertEquals(before, AssetStore.scan(root).revision());
 
         write(root.resolve("index.html"), "two");
-        assertFalse(before.equals(WebviewAssetStore.scan(root).revision()));
+        assertFalse(before.equals(AssetStore.scan(root).revision()));
     }
 
     @Test
     void emptyManifestParsesToNothing() {
-        assertTrue(WebviewAssetStore.parseManifest("").isEmpty());
-        assertTrue(WebviewAssetStore.parseManifest(null).isEmpty());
-        assertTrue(WebviewAssetStore.parseManifest("garbage without tabs\n").isEmpty());
+        assertTrue(AssetStore.parseManifest("").isEmpty());
+        assertTrue(AssetStore.parseManifest(null).isEmpty());
+        assertTrue(AssetStore.parseManifest("garbage without tabs\n").isEmpty());
     }
 
     @Test
     void contentTypesCoverTheThingsAPageActuallyLoads() {
-        assertEquals("text/html; charset=utf-8", WebviewAssetStore.contentTypeFor("a.html"));
-        assertEquals("text/javascript; charset=utf-8", WebviewAssetStore.contentTypeFor("a.mjs"));
-        assertEquals("application/wasm", WebviewAssetStore.contentTypeFor("a.wasm"));
-        assertEquals("font/woff2", WebviewAssetStore.contentTypeFor("a.WOFF2"));
-        assertEquals("application/octet-stream", WebviewAssetStore.contentTypeFor("a.unknown"));
-        assertEquals("application/octet-stream", WebviewAssetStore.contentTypeFor("noextension"));
+        assertEquals("text/html; charset=utf-8", AssetStore.contentTypeFor("a.html"));
+        assertEquals("text/javascript; charset=utf-8", AssetStore.contentTypeFor("a.mjs"));
+        assertEquals("application/wasm", AssetStore.contentTypeFor("a.wasm"));
+        assertEquals("font/woff2", AssetStore.contentTypeFor("a.WOFF2"));
+        assertEquals("application/octet-stream", AssetStore.contentTypeFor("a.unknown"));
+        assertEquals("application/octet-stream", AssetStore.contentTypeFor("noextension"));
     }
 }

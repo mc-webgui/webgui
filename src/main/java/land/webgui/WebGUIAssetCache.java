@@ -1,6 +1,6 @@
 package land.webgui;
 
-import land.webgui.server.WebviewAssetStore;
+import land.webgui.protocol.AssetStore;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,7 +27,7 @@ public final class WebGUIAssetCache {
     /** Long enough for a slow connection, short enough that a broken server is not a hang. */
     private static final long FETCH_TIMEOUT_MS = 20_000;
 
-    private static final Map<String, WebviewAssetStore.Asset> MANIFEST = new ConcurrentHashMap<>();
+    private static final Map<String, AssetStore.Asset> MANIFEST = new ConcurrentHashMap<>();
     private static final Map<String, Pending> PENDING = new ConcurrentHashMap<>();
     private static volatile String revision = "";
     private static volatile Path cacheDir;
@@ -45,7 +45,7 @@ public final class WebGUIAssetCache {
 
     public static void setManifest(String newRevision, String manifest) {
         MANIFEST.clear();
-        MANIFEST.putAll(WebviewAssetStore.parseManifest(manifest));
+        MANIFEST.putAll(AssetStore.parseManifest(manifest));
         revision = newRevision == null ? "" : newRevision;
         failAllPending();
         WebGUIMod.LOGGER.info("webgui: server ships {} page file(s), revision {}", MANIFEST.size(), revision);
@@ -71,8 +71,8 @@ public final class WebGUIAssetCache {
         return revision;
     }
 
-    public static WebviewAssetStore.Asset lookup(String path) {
-        return MANIFEST.get(WebviewAssetStore.normalizeRequest(path));
+    public static AssetStore.Asset lookup(String path) {
+        return MANIFEST.get(AssetStore.normalizeRequest(path));
     }
 
     // --- chunks in -----------------------------------------------------------
@@ -85,7 +85,7 @@ public final class WebGUIAssetCache {
      */
     public static void onChunk(String path, int chunkIndex, int chunkCount, byte[] bytes) {
         WebGUIMod.LOGGER.debug("webgui: chunk {} {}/{} ({} bytes)", path, chunkIndex, chunkCount, bytes.length);
-        Pending pending = PENDING.get(WebviewAssetStore.normalizeRequest(path));
+        Pending pending = PENDING.get(AssetStore.normalizeRequest(path));
         if (pending == null) {
             // Nobody is waiting: a late chunk after a timeout, or a server sending
             // something that was never asked for.
@@ -132,8 +132,8 @@ public final class WebGUIAssetCache {
      * Called on the local HTTP server's thread, never on the game's: it blocks.
      */
     public static byte[] fetch(String path) {
-        String key = WebviewAssetStore.normalizeRequest(path);
-        WebviewAssetStore.Asset asset = MANIFEST.get(key);
+        String key = AssetStore.normalizeRequest(path);
+        AssetStore.Asset asset = MANIFEST.get(key);
         if (asset == null) {
             return null;
         }
@@ -174,7 +174,7 @@ public final class WebGUIAssetCache {
         }
 
         byte[] joined = join(pending.chunks);
-        String actual = WebviewAssetStore.sha256(joined);
+        String actual = AssetStore.sha256(joined);
         if (!actual.equals(asset.sha256())) {
             // The manifest is the only thing saying what this file should be. Writing
             // mismatched bytes under that hash would poison the cache for every future
@@ -231,7 +231,7 @@ public final class WebGUIAssetCache {
         }
         try {
             byte[] bytes = Files.readAllBytes(file);
-            if (bytes.length != expectedSize || !WebviewAssetStore.sha256(bytes).equals(sha256)) {
+            if (bytes.length != expectedSize || !AssetStore.sha256(bytes).equals(sha256)) {
                 // A truncated write from a previous crash. Drop it and refetch.
                 Files.deleteIfExists(file);
                 return null;

@@ -23,6 +23,7 @@ import org.bukkit.entity.Player;
  * /webgui gui &lt;targets&gt; &lt;url&gt;
  * /webgui hud &lt;targets&gt; &lt;url&gt;
  * /webgui emit &lt;targets&gt; &lt;event&gt; &lt;json&gt;
+ * /webgui toast &lt;targets&gt; &lt;title&gt; [description]   (a title with spaces goes in quotes)
  * /webgui reload
  * /webgui status [targets]
  * </pre>
@@ -31,7 +32,7 @@ import org.bukkit.entity.Player;
  */
 final class Commands implements TabExecutor {
 
-    private static final List<String> SUBCOMMANDS = List.of("gui", "hud", "emit", "reload", "status");
+    private static final List<String> SUBCOMMANDS = List.of("gui", "hud", "emit", "toast", "reload", "status");
 
     private final WebGUIPaper plugin;
 
@@ -65,6 +66,12 @@ final class Commands implements TabExecutor {
                 }
                 emit(sender, args[1], args[2], String.join(" ", Arrays.copyOfRange(args, 3, args.length)));
             }
+            case "toast" -> {
+                if (args.length < 3) {
+                    return false;
+                }
+                toast(sender, args[1], String.join(" ", Arrays.copyOfRange(args, 2, args.length)));
+            }
             case "reload" -> {
                 plugin.reload();
                 sender.sendMessage(Component.text("WebGUI: reloaded " + plugin.configPath(), NamedTextColor.GREEN));
@@ -80,11 +87,6 @@ final class Commands implements TabExecutor {
     private void open(CommandSender sender, String mode, String selector, String url) {
         List<Player> players = players(sender, selector);
         if (players == null) {
-            return;
-        }
-        if (Pages.isHosted(url)) {
-            sender.sendMessage(Component.text("WebGUI for Paper cannot serve webgui:// pages yet."
-                    + " Host the page on the web and use its https:// address.", NamedTextColor.RED));
             return;
         }
         int sent = 0;
@@ -129,6 +131,37 @@ final class Commands implements TabExecutor {
             }
         }
         sender.sendMessage(Component.text("WebGUI: " + event + " → " + sent + " player(s)", NamedTextColor.GREEN));
+        reportWithout(sender, without);
+    }
+
+    /** {@code "Server restart" in 5 minutes}: the quoted part is the title, the rest the second line. */
+    private void toast(CommandSender sender, String selector, String text) {
+        String title;
+        String description;
+        String t = text.strip();
+        if (t.startsWith("\"") && t.indexOf('"', 1) > 0) {
+            int close = t.indexOf('"', 1);
+            title = t.substring(1, close);
+            description = t.substring(close + 1).strip();
+        } else {
+            int space = t.indexOf(' ');
+            title = space < 0 ? t : t.substring(0, space);
+            description = space < 0 ? "" : t.substring(space + 1).strip();
+        }
+        List<Player> players = players(sender, selector);
+        if (players == null) {
+            return;
+        }
+        int sent = 0;
+        List<String> without = new ArrayList<>();
+        for (Player player : players) {
+            if (plugin.pages().toast(player, title, description, null)) {
+                sent++;
+            } else {
+                without.add(player.getName());
+            }
+        }
+        sender.sendMessage(Component.text("WebGUI: toast → " + sent + " player(s)", NamedTextColor.GREEN));
         reportWithout(sender, without);
     }
 
@@ -188,13 +221,13 @@ final class Commands implements TabExecutor {
                     .collect(Collectors.toList()), args[0]);
         }
         String sub = args[0].toLowerCase();
-        if (args.length == 2 && List.of("gui", "hud", "emit", "status").contains(sub)) {
+        if (args.length == 2 && List.of("gui", "hud", "emit", "toast", "status").contains(sub)) {
             List<String> options = new ArrayList<>(List.of("@a", "@p", "@s", "@r"));
             Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
             return filter(options, args[1]);
         }
         if (args.length == 3 && (sub.equals("gui") || sub.equals("hud"))) {
-            return filter(List.of("https://"), args[2]);
+            return filter(List.of("https://", "webgui://"), args[2]);
         }
         return List.of();
     }

@@ -71,6 +71,16 @@ jobs:
             scope="$(bash .github/scripts/release-scope.sh)"
             mod="$(sed -n 's/^mod=//p' <<<"$scope")"
             paper="$(sed -n 's/^paper=//p' <<<"$scope")"
+            # A "Release-Only: paper" or "Release-Only: mod" trailer on the release commit
+            # overrides that, for a change that touches shared code without changing what the
+            # other side does: a refactor of the protocol module, say.
+            override="$(git log -1 --format='%(trailers:key=Release-Only,valueonly)' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+            case "$override" in
+              paper) mod=false; paper=true; echo "Release-Only: paper" ;;
+              mod)   mod=true; paper=false; echo "Release-Only: mod" ;;
+              "")    ;;
+              *)     echo "::error::Release-Only must be 'paper' or 'mod', not '$override'"; exit 1 ;;
+            esac
           fi
           only='${{ inputs.only }}'
           fabric=false; neoforge=false; plugin=false

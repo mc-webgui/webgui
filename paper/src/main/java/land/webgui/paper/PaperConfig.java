@@ -18,9 +18,8 @@ import java.util.logging.Logger;
  * {@code config/webgui/server.json}, so a file moves between the two and a backend that checks
  * tokens needs no change.
  *
- * <p>Fields for features the plugin does not have yet (the death screen, server-hosted pages,
- * placeholders) are read and written back untouched, so a file copied from a mod server loads
- * without complaint and keeps its settings.
+ * <p>A field the plugin has no use for is read and written back untouched, so a file copied from
+ * a mod server loads without complaint and keeps its settings.
  */
 final class PaperConfig {
 
@@ -34,21 +33,23 @@ final class PaperConfig {
         String tokenSecretBase64 = "";
 
         Boolean autoHudOnJoin;
-        // Empty rather than webgui://hud.html as on the mod: the plugin cannot serve pages to
-        // players yet, so a webgui:// default would open an error page for everyone on join.
-        String autoHudUrl = "";
-        String mainMenuUrl = "";
+        // The pages the plugin creates for itself on first start, so a fresh server shows
+        // something rather than nothing.
+        String autoHudUrl = "webgui://hud.html";
+        String mainMenuUrl = "webgui://index.html";
+        // Shown instead of the vanilla death screen. Empty keeps the vanilla screen.
+        String deathScreenUrl = "";
 
         Boolean requireClientMod;
         int pageEventsPerSecond = 20;
         Boolean updateNotifyInChat;
         List<String> trustedCommandOrigins = new ArrayList<>();
 
-        // Not used by the plugin yet; kept so a mod server's file survives the trip.
-        String deathScreenUrl = "";
+        // Pages in plugins/WebGUI/<bundledPagesDir>, served to players as webgui:// URLs.
         Boolean serveBundledPages;
         String bundledPagesDir = "web";
         int assetBytesPerSecond = 4 * 1024 * 1024;
+        // PlaceholderAPI placeholders a page may ask the value of. Empty = none.
         List<String> pagePlaceholders = new ArrayList<>();
     }
 
@@ -86,7 +87,6 @@ final class PaperConfig {
             if (write) {
                 Files.writeString(path, GSON.toJson(read), StandardCharsets.UTF_8);
             }
-            warnAboutHostedPages();
         } catch (IOException | JsonParseException e) {
             logger.severe("Could not read " + path + ", keeping the previous settings: " + e.getMessage());
         }
@@ -101,6 +101,19 @@ final class PaperConfig {
         }
         d.autoHudUrl = d.autoHudUrl == null ? "" : d.autoHudUrl.trim();
         d.mainMenuUrl = d.mainMenuUrl == null ? "" : d.mainMenuUrl.trim();
+        d.deathScreenUrl = d.deathScreenUrl == null ? "" : d.deathScreenUrl.trim();
+        if (d.bundledPagesDir == null || d.bundledPagesDir.isBlank()) {
+            d.bundledPagesDir = "web";
+        }
+        List<String> ids = new ArrayList<>();
+        if (d.pagePlaceholders != null) {
+            for (String id : d.pagePlaceholders) {
+                if (id != null && !id.isBlank()) {
+                    ids.add(Placeholders.strip(id));
+                }
+            }
+        }
+        d.pagePlaceholders = ids;
         List<String> origins = new ArrayList<>();
         if (d.trustedCommandOrigins != null) {
             for (String o : d.trustedCommandOrigins) {
@@ -110,15 +123,6 @@ final class PaperConfig {
             }
         }
         d.trustedCommandOrigins = origins;
-    }
-
-    private void warnAboutHostedPages() {
-        for (String url : List.of(autoHudUrl(), mainMenuUrl())) {
-            if (Pages.isHosted(url)) {
-                logger.warning(url + " is a page the server hosts. The plugin cannot serve those yet,"
-                        + " so players will see an error instead: host it on the web and use its https:// address.");
-            }
-        }
     }
 
     boolean enableTokens() {
@@ -154,6 +158,31 @@ final class PaperConfig {
         return data.mainMenuUrl;
     }
 
+    /**
+     * The page shown instead of the vanilla death screen; empty keeps the vanilla one. Opt-in on
+     * purpose: replacing the death screen takes away the player's only way to respawn, so it
+     * happens only when a server explicitly asks for it.
+     */
+    String deathScreenUrl() {
+        return data.deathScreenUrl;
+    }
+
+    boolean serveBundledPages() {
+        return data.serveBundledPages == null || data.serveBundledPages;
+    }
+
+    String bundledPagesDir() {
+        return data.bundledPagesDir;
+    }
+
+    int assetBytesPerSecond() {
+        return data.assetBytesPerSecond;
+    }
+
+    List<String> pagePlaceholders() {
+        return List.copyOf(data.pagePlaceholders);
+    }
+
     boolean requireClientMod() {
         return data.requireClientMod != null && data.requireClientMod;
     }
@@ -172,6 +201,6 @@ final class PaperConfig {
 
     /** Whether a player without the mod would miss something here, which decides whether to tell them. */
     boolean usesPages() {
-        return !mainMenuUrl().isEmpty() || (autoHudOnJoin() && !autoHudUrl().isEmpty());
+        return !mainMenuUrl().isEmpty() || !deathScreenUrl().isEmpty() || (autoHudOnJoin() && !autoHudUrl().isEmpty());
     }
 }

@@ -112,8 +112,13 @@ final class Clients implements Listener {
     /** The settings a client holds on to: on join, and again for everyone after a reload. */
     void sendConfig(Player player) {
         PaperConfig config = plugin.config();
-        plugin.pages().mainMenu(player, config.mainMenuUrl());
         plugin.pages().trustedOrigins(player, config.trustedCommandOrigins());
+        // Before any page URL: a webgui:// page cannot resolve until the client knows what exists.
+        plugin.assets().sendManifest(player);
+        // Ahead of any death: the client must know whether to hold back the vanilla screen.
+        plugin.pages().deathScreen(player, config.deathScreenUrl(), "");
+        // Empty included, so clearing mainMenuUrl reaches a player who was given one.
+        plugin.pages().mainMenu(player, config.mainMenuUrl());
     }
 
     private void judge(Player player, Kind kind) {

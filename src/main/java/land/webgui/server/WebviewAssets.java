@@ -1,6 +1,7 @@
 package land.webgui.server;
 
 import land.webgui.WebGUIMod;
+import land.webgui.protocol.AssetStore;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -21,11 +22,11 @@ import java.util.UUID;
  */
 public final class WebviewAssets {
 
-    private static volatile WebviewAssetStore store = WebviewAssetStore.empty();
+    private static volatile AssetStore store = AssetStore.empty();
 
     private WebviewAssets() {}
 
-    public static WebviewAssetStore store() {
+    public static AssetStore store() {
         return store;
     }
 
@@ -42,7 +43,7 @@ public final class WebviewAssets {
      */
     public static void reload() {
         if (!WebviewServerConfig.serveBundledPages()) {
-            store = WebviewAssetStore.empty();
+            store = AssetStore.empty();
             WebGUIMod.LOGGER.info("webgui: bundled pages are off (serveBundledPages=false)");
             return;
         }
@@ -58,7 +59,7 @@ public final class WebviewAssets {
             WebGUIMod.LOGGER.warn("webgui: could not create {}: {}", root, e.getMessage());
         }
 
-        WebviewAssetStore scanned = WebviewAssetStore.scan(root);
+        AssetStore scanned = AssetStore.scan(root);
         store = scanned;
 
         for (String problem : scanned.problems()) {
@@ -83,8 +84,8 @@ public final class WebviewAssets {
      * cannot.
      */
     public static List<byte[]> chunksFor(UUID playerId, String playerName, String path) {
-        WebviewAssetStore current = store;
-        WebviewAssetStore.Asset asset = current.find(path);
+        AssetStore current = store;
+        AssetStore.Asset asset = current.find(path);
         if (asset == null) {
             return List.of();
         }

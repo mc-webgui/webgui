@@ -24,6 +24,8 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     private Clients clients;
     private UpdateChecker updates;
     private RateLimiter limiter;
+    private PaperAssets assets;
+    private Placeholders placeholders;
 
     static WebGUIPaper instance() {
         return instance;
@@ -33,7 +35,10 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     public void onEnable() {
         config = new PaperConfig(configPath(), getLogger());
         config.load();
-        pages = new Pages(this, config);
+        placeholders = new Placeholders(this);
+        pages = new Pages(this, config, placeholders);
+        assets = new PaperAssets(this);
+        assets.reload();
         clients = new Clients(this);
         updates = new UpdateChecker(this);
         limiter = new RateLimiter((player, bucket, limit) -> getLogger().warning("Dropping " + bucket.what()
@@ -49,6 +54,7 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
             }
         }
         getServer().getPluginManager().registerEvents(clients, this);
+        getServer().getPluginManager().registerEvents(new DeathScreens(this), this);
         PluginCommand command = getCommand("webgui");
         if (command != null) {
             Commands commands = new Commands(this);
@@ -70,6 +76,7 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     /** Re-reads the config and sends every greeted player the settings their client holds. */
     void reload() {
         config.load();
+        assets.reload();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (clients.greeted(player)) {
                 clients.sendConfig(player);
@@ -79,8 +86,18 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
 
     @Override
     public void onPluginMessageReceived(String channel, Player player, byte[] message) {
+        if (Protocol.Channel.ASSET_REQUEST.id().equals(channel)) {
+            String path;
+            try {
+                path = Payloads.AssetRequest.decode(message).path();
+            } catch (IllegalArgumentException malformed) {
+                getLogger().warning("Malformed page file request from " + player.getName() + ": " + malformed.getMessage());
+                return;
+            }
+            assets.serve(player, path);
+            return;
+        }
         if (!Protocol.Channel.PAGE_EVENT.id().equals(channel)) {
-            // Asset requests: this plugin hosts no pages yet, so there is nothing to answer.
             return;
         }
         Payloads.PageEvent event;
@@ -92,6 +109,11 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         }
         if (!limiter.allow(player.getUniqueId(), player.getName(), RateLimiter.Bucket.PAGE_EVENTS, 1,
                 config.pageEventsPerSecond())) {
+            return;
+        }
+        if (Placeholders.CHANNEL.equals(event.channel())) {
+            // WebGUI's own request, answered here; other plugins have nothing to add to it.
+            placeholders.answer(player, event.json());
             return;
         }
         getServer().getPluginManager().callEvent(new PageEventReceivedEvent(player, event.channel(), event.json()));
@@ -130,5 +152,13 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
 
     RateLimiter limiter() {
         return limiter;
+    }
+
+    PaperAssets assets() {
+        return assets;
+    }
+
+    Placeholders placeholders() {
+        return placeholders;
     }
 }

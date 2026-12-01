@@ -4,6 +4,7 @@ main: land.webgui.paper.WebGUIPaper
 api-version: '1.20'
 description: Server side of WebGUI for Paper. Players need the WebGUI client mod.
 website: https://webgui.space
+softdepend: [PlaceholderAPI]
 
 commands:
   webgui:
@@ -12,6 +13,7 @@ commands:
       /webgui gui <targets> <url>
       /webgui hud <targets> <url>
       /webgui emit <targets> <event> <json>
+      /webgui toast <targets> <title> [description]
       /webgui reload
       /webgui status [targets]
 
@@ -23,6 +25,7 @@ permissions:
       webgui.command.gui: true
       webgui.command.hud: true
       webgui.command.emit: true
+      webgui.command.toast: true
       webgui.command.reload: true
       webgui.command.status: true
   webgui.command.gui:
@@ -33,6 +36,9 @@ permissions:
     default: op
   webgui.command.emit:
     description: Send an event to players' open pages.
+    default: op
+  webgui.command.toast:
+    description: Show players a toast.
     default: op
   webgui.command.reload:
     description: Re-read plugins/WebGUI/server.json.

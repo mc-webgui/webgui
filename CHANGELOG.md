@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.4.0 - 2026-12-01
+
+The Paper plugin only; the mod stays at 2.3.1, unchanged. The plugin catches up with the mod on everything but GUIs bound to entities.
+
+### Added
+- **Pages the server hosts, on Paper.** Put files in `plugins/WebGUI/web/` and open them as `webgui://page.html`, sent down the player's own connection: no web host, no port to open. The first start creates a starter `index.html` and `hud.html`, and `autoHudUrl` and `mainMenuUrl` point at them, as on the mod. Edit a file and run `/webgui reload`, and the pages players have open refresh. ([#74](https://github.com/mc-webgui/webgui/issues/74))
+- **Placeholders on Paper, through [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi).** `%expansion_params%` in a page URL, `%player_name%` for instance, is filled in for the player the page opens for and URL-encoded; only placeholders of installed expansions are touched, so `%20` and the like stay as they are. A page asks for values with `webgui.resolvePlaceholders([...])`, answered for the ids in `pagePlaceholders`. ([#75](https://github.com/mc-webgui/webgui/issues/75))
+- **Toasts on Paper.** `/webgui toast <targets> "<title>" [description]`, and `WebGUI.showToast(player, title, description, icon)` for other plugins. ([#76](https://github.com/mc-webgui/webgui/issues/76))
+- **The web death screen on Paper.** `deathScreenUrl` replaces the vanilla death screen with a page, which gets the same death details as on the mod: the cause, the death message, the killer and whether the player can respawn. ([#73](https://github.com/mc-webgui/webgui/issues/73))
+
+### Changed
+- The store behind hosted pages moved into the module the mod and the plugin share, so both scan, limit and hash pages the same way.
+
 ## 2.3.1 - 2026-12-01
 
 The mod only; the Paper plugin stays at 2.3.0, unchanged.
