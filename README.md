@@ -2,7 +2,7 @@
 
 **Embed any web page as a full-screen GUI or transparent HUD overlay inside Minecraft.**
 
-WebGUI is a Fabric & NeoForge mod that embeds a real Chromium browser (via [Rinku](https://modrinth.com/mod/rinku), the MCEF fork) directly in the game client. Server operators can display any React, Vue, or plain HTML app to their players — as a HUD overlay that auto-opens on join, or as a custom main menu accessible with a keybind.
+WebGUI is a Fabric & NeoForge mod that embeds a real Chromium browser directly in the game client. Server operators can display any React, Vue, or plain HTML app to their players — as a HUD overlay that auto-opens on join, or as a custom main menu accessible with a keybind.
 
 [![Build](https://github.com/mc-webgui/webgui/actions/workflows/build.yml/badge.svg)](https://github.com/mc-webgui/webgui/actions/workflows/build.yml)
 [![Modrinth](https://img.shields.io/modrinth/dt/webgui?logo=modrinth&label=Modrinth&color=1bd96a)](https://modrinth.com/project/webgui)
@@ -26,17 +26,15 @@ WebGUI is a Fabric & NeoForge mod that embeds a real Chromium browser (via [Rink
 
 | Minecraft | Loader | Status |
 |-----------|--------|--------|
-| 26.2 | NeoForge | ✅ Active |
-| 26.1 | NeoForge | ✅ Active |
-| 1.21.11 | Fabric | ✅ Active |
-| 1.21.11 | NeoForge | ✅ Active |
-| 1.21 – 1.21.1 | Fabric | ✅ Supported |
-| 1.21 – 1.21.1 | NeoForge | ✅ Supported |
+| 26.3 | Fabric · NeoForge | ✅ Active |
+| 26.2 | Fabric · NeoForge | ✅ Active |
+| 26.1 – 26.1.2 | Fabric | ✅ Active |
+| 26.1.2 | NeoForge | ✅ Active |
+| 1.21.11 | Fabric · NeoForge | ✅ Active |
+| 1.21 – 1.21.1 | Fabric · NeoForge | ✅ Supported |
 | 1.20.1 | Fabric | ✅ Supported |
 
-Minecraft 26 builds are **NeoForge-only** — Fabric is on hold until Yarn mappings for 26.x are published.
-
-Chromium (~150 MB) is downloaded automatically on first launch. Include [Rinku](https://modrinth.com/mod/rinku) (formerly MCEF [Keksuccino's Fork]) in your modpack to pre-bundle it.
+Chromium (~150 MB) is downloaded on first launch, once per machine, outside the game folder.
 
 ---
 
@@ -44,8 +42,8 @@ Chromium (~150 MB) is downloaded automatically on first launch. Include [Rinku](
 
 1. Download the latest JAR from [Modrinth](https://modrinth.com/project/webgui) (pick the right MC version).
 2. Place it in `.minecraft/mods/`.
-   - **Fabric:** also add Fabric API. The browser library ships inside the WebGUI jar.
-   - **NeoForge:** also add [Rinku](https://modrinth.com/mod/rinku) — it is not bundled, and WebGUI cannot render a page without it.
+   - **Fabric:** also add Fabric API.
+   - **NeoForge:** nothing else. The browser engine ships inside the WebGUI jar on both loaders.
 3. Start the game.
 
 ---

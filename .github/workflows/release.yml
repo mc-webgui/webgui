@@ -103,7 +103,7 @@ jobs:
           chmod +x gradlew
           ./gradlew :1.20.1-fabric:build :1.21.1-fabric:build :1.21.11-fabric:build \
                     :1.21.1-neoforge:build :1.21.11-neoforge:build \
-                    :26.1.2-neoforge:build :26.2-neoforge:build :26.2-fabric:build \
+                    :26.1.2-neoforge:build :26.1.2-fabric:build :26.2-neoforge:build :26.2-fabric:build \
                     :26.3-fabric:build :26.3-neoforge:build --no-daemon
         env:
           GRADLE_OPTS: -Xmx2g
@@ -123,6 +123,9 @@ jobs:
         run: bash .github/scripts/server-smoke-test.sh :1.21.11-neoforge 600
 
       # Publish each jar as its own Modrinth version (one per MC version + loader)
+      # game-versions lists every version the jar declares in minecraft_range, so a
+      # player filtering by their exact version finds it, and so does the server's
+      # update check, which asks Modrinth for its exact version.
       # BEFORE creating the git tag, so a failed upload doesn't leave a tag that
       # would make the whole release skip on re-run.
       - name: Publish 1.20.1 Fabric to Modrinth
@@ -151,7 +154,9 @@ jobs:
           version: ${{ steps.meta.outputs.version }}+mc1.21.1-fabric
           version-type: release
           loaders: fabric
-          game-versions: '1.21.1'
+          game-versions: |
+            1.21
+            1.21.1
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/1.21.1-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
@@ -181,7 +186,9 @@ jobs:
           version: ${{ steps.meta.outputs.version }}+mc1.21.1-neoforge
           version-type: release
           loaders: neoforge
-          game-versions: '1.21.1'
+          game-versions: |
+            1.21
+            1.21.1
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/1.21.1-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
 
@@ -230,6 +237,25 @@ jobs:
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/26.1.2-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
 
+
+      - name: Publish 26.1.2 Fabric to Modrinth
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: tDw1xQja
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-featured: false
+          name: WebGUI ${{ steps.meta.outputs.version }} (26.1.2 Fabric)
+          version: ${{ steps.meta.outputs.version }}+mc26.1.2-fabric
+          version-type: release
+          loaders: fabric
+          game-versions: |
+            26.1
+            26.1.1
+            26.1.2
+          changelog: ${{ steps.notes.outputs.body }}
+          files: versions/26.1.2-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
+
       - name: Publish 26.2 Fabric to Modrinth
         if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
         uses: Kir-Antipov/mc-publish@v3.3
@@ -254,7 +280,7 @@ jobs:
           modrinth-featured: false
           name: WebGUI ${{ steps.meta.outputs.version }} (26.3 Fabric)
           version: ${{ steps.meta.outputs.version }}+mc26.3-fabric
-          version-type: beta
+          version-type: release
           loaders: fabric
           game-versions: '26.3'
           changelog: ${{ steps.notes.outputs.body }}
@@ -269,7 +295,7 @@ jobs:
           modrinth-featured: false
           name: WebGUI ${{ steps.meta.outputs.version }} (26.3 NeoForge)
           version: ${{ steps.meta.outputs.version }}+mc26.3-neoforge
-          version-type: beta
+          version-type: release
           loaders: neoforge
           game-versions: '26.3'
           changelog: ${{ steps.notes.outputs.body }}
@@ -304,7 +330,9 @@ jobs:
           version: ${{ steps.meta.outputs.version }}+mc1.21.1-fabric
           version-type: release
           loaders: fabric
-          game-versions: '1.21.1'
+          game-versions: |
+            1.21
+            1.21.1
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/1.21.1-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
@@ -334,7 +362,9 @@ jobs:
           version: ${{ steps.meta.outputs.version }}+mc1.21.1-neoforge
           version-type: release
           loaders: neoforge
-          game-versions: '1.21.1'
+          game-versions: |
+            1.21
+            1.21.1
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/1.21.1-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
 
@@ -383,6 +413,25 @@ jobs:
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/26.1.2-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
 
+
+      - name: Publish 26.1.2 Fabric to CurseForge
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && vars.CURSEFORGE_ID != ''
+        continue-on-error: true
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          name: WebGUI ${{ steps.meta.outputs.version }} (26.1.2 Fabric)
+          version: ${{ steps.meta.outputs.version }}+mc26.1.2-fabric
+          version-type: release
+          loaders: fabric
+          game-versions: |
+            26.1
+            26.1.1
+            26.1.2
+          changelog: ${{ steps.notes.outputs.body }}
+          files: versions/26.1.2-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
+
       - name: Publish 26.2 Fabric to CurseForge
         if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && vars.CURSEFORGE_ID != ''
         continue-on-error: true
@@ -407,7 +456,7 @@ jobs:
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           name: WebGUI ${{ steps.meta.outputs.version }} (26.3 Fabric)
           version: ${{ steps.meta.outputs.version }}+mc26.3-fabric
-          version-type: beta
+          version-type: release
           loaders: fabric
           game-versions: '26.3'
           changelog: ${{ steps.notes.outputs.body }}
@@ -422,7 +471,7 @@ jobs:
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           name: WebGUI ${{ steps.meta.outputs.version }} (26.3 NeoForge)
           version: ${{ steps.meta.outputs.version }}+mc26.3-neoforge
-          version-type: beta
+          version-type: release
           loaders: neoforge
           game-versions: '26.3'
           changelog: ${{ steps.notes.outputs.body }}
