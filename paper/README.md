@@ -12,7 +12,10 @@ User documentation: <https://webgui.space/guide/paper>. Tracking issue: #48.
 | `PaperConfig` | `plugins/WebGUI/server.json`, with the mod's field names. |
 | `Clients` | The handshake, what a client gets on join, and players without WebGUI. |
 | `Pages` | Everything sent to a client, with the player's signed token on page URLs. |
-| `Commands` | `/webgui gui`, `hud`, `emit`, `reload`, `status`. |
+| `Commands` | `/webgui gui`, `hud`, `emit`, `toast`, `reload`, `status`. |
+| `PaperAssets`, `StarterPages` | Pages the server hosts, from `plugins/WebGUI/web/`, as `webgui://` URLs. |
+| `Placeholders` | PlaceholderAPI in page URLs and for `resolvePlaceholders`. |
+| `DeathScreens` | The death details sent to the page that replaces the death screen. |
 | `WebGUI`, `PageEventReceivedEvent` | The API for other plugins. |
 | `UpdateChecker` | Asks Modrinth for a newer build for this Paper version. |
 
@@ -34,4 +37,4 @@ For a manual test, put the jar in a Paper server's `plugins/` and join with a cl
 
 ## Not yet
 
-Compared with the mod's server side: GUIs bound to entities (#72), the death screen (#73), server-hosted `webgui://` pages (#74), PlaceholderAPI (#75) and toasts (#76).
+Compared with the mod's server side: GUIs bound to entities (#72).
