@@ -11,6 +11,9 @@
   - The server can show one without any page open: `WebviewApi.showToast(player, title, description, icon)` or `/webgui toast <targets> <title> [description]`. It travels as the page event `webgui:toast`, so no new channel is involved; a client older than 2.1.0 hands it to an open page instead of showing it.
 - **`client.language`** — the language the game is set to, such as `en_us` or `ru_ru`, so a page can pick its own translation to match. `navigator.language` is the operating system's, which is not always what the player plays in. Also available as `{player_language}` in the URL of a GUI bound to an entity; empty on 1.20.1 servers, which do not keep it. ([#47](https://github.com/mc-webgui/webgui/issues/47))
 
+### Fixed
+- **The 1.21.11 builds no longer claim to run on 1.21.5 – 1.21.10.** They declared that range, so the loader accepted them there and the game crashed on start: 1.21.11 renamed a class the mod uses throughout. On an older 1.21 the loader now says the mod needs 1.21.11 instead. Builds before 2.1.0 still declare the old range; use them only on the version they were built for.
+
 ## 2.0.2 - 2026-12-01
 
 ### Fixed

@@ -28,8 +28,8 @@ WebGUI is a Fabric & NeoForge mod that embeds a real Chromium browser (via [Rink
 |-----------|--------|--------|
 | 26.2 | NeoForge | ✅ Active |
 | 26.1 | NeoForge | ✅ Active |
-| 1.21.5 – 1.21.11 | Fabric | ✅ Active |
-| 1.21.5 – 1.21.11 | NeoForge | ✅ Active |
+| 1.21.11 | Fabric | ✅ Active |
+| 1.21.11 | NeoForge | ✅ Active |
 | 1.21 – 1.21.1 | Fabric | ✅ Supported |
 | 1.21 – 1.21.1 | NeoForge | ✅ Supported |
 | 1.20.1 | Fabric | ✅ Supported |
