@@ -1,0 +1,21 @@
+name: WebGUI
+version: '${version}'
+main: land.webgui.paper.WebGUIPaper
+api-version: '1.20'
+description: Server side of WebGUI for Paper. Prototype.
+website: https://webgui.space
+
+commands:
+  webgui:
+    description: Open WebGUI pages for players.
+    usage: |
+      /webgui gui <player> <url>
+      /webgui hud <player> <url>
+      /webgui emit <player> <event> <json>
+      /webgui status [player]
+    permission: webgui.command
+
+permissions:
+  webgui.command:
+    description: Use /webgui.
+    default: op

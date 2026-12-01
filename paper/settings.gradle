@@ -1,0 +1,3 @@
+// A build of its own for now, so the prototype cannot disturb the Stonecutter build of the
+// mod. It becomes a subproject of the root build once the shared protocol module exists.
+rootProject.name = 'webgui-paper'
