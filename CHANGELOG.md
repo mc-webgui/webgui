@@ -3,7 +3,7 @@
 ## 2.2.0 - Unreleased
 
 ### Added
-- **Minecraft 26.1.2 on Fabric.** Every Minecraft 26 version WebGUI supports now has a build for both loaders. ([#61](https://github.com/mc-webgui/webgui/issues/61))
+- **Minecraft 26.1 – 26.1.2 on Fabric.** One build covers the whole 26.1 line, as Fabric API does; NeoForge stays on 26.1.2, the only 26.1 version it has stable builds for. ([#61](https://github.com/mc-webgui/webgui/issues/61))
 - **The 1.21.1 builds are listed under 1.21 as well,** which they have always run on. A player who filters Modrinth by 1.21 now finds them, and a 1.21 server's update check sees new versions. ([#60](https://github.com/mc-webgui/webgui/issues/60))
 
 ### Changed

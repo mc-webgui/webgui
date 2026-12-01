@@ -249,7 +249,10 @@ jobs:
           version: ${{ steps.meta.outputs.version }}+mc26.1.2-fabric
           version-type: release
           loaders: fabric
-          game-versions: '26.1.2'
+          game-versions: |
+            26.1
+            26.1.1
+            26.1.2
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/26.1.2-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
@@ -422,7 +425,10 @@ jobs:
           version: ${{ steps.meta.outputs.version }}+mc26.1.2-fabric
           version-type: release
           loaders: fabric
-          game-versions: '26.1.2'
+          game-versions: |
+            26.1
+            26.1.1
+            26.1.2
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/26.1.2-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 

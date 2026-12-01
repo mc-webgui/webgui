@@ -59,7 +59,9 @@ Pages can also be bound to an entity, so right-clicking a villager opens your sh
 
 | Minecraft | Loader |
 |-----------|--------|
-| 26\.3 · 26\.2 · 26\.1.2 | Fabric · NeoForge |
+| 26\.3 · 26\.2 | Fabric · NeoForge |
+| 26\.1 – 26.1.2 | Fabric |
+| 26\.1.2 | NeoForge |
 | 1\.21.11 | Fabric · NeoForge |
 | 1\.21 – 1.21.1 | Fabric · NeoForge |
 | 1\.20.1 | Fabric |
