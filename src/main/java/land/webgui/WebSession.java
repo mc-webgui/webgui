@@ -69,6 +69,14 @@ public final class WebSession {
         WebviewClientBridge.clearCache();
     }
 
+    /**
+     * The bridge, run before each document's own scripts. A browser keeps the mode it was
+     * opened in: a parked HUD comes back as a HUD, and a GUI is never turned into one.
+     */
+    private static String bridgeScript(boolean hud) {
+        return WebviewScriptInject.bridgeSetup(WebGUIAssetServer.base(), hud);
+    }
+
     public static WebBrowser openForGui(String url) {
         if (mode == Mode.HUD_OVERLAY && browser != null) {
             // Coming from the hud: park it. Nothing should already be parked in this mode,
@@ -83,7 +91,7 @@ public final class WebSession {
             // hud at all once they escaped out.
             closeActiveBrowser();
         }
-        browser = WebBrowser.create(WebGUIAssetServer.resolve(url), true);
+        browser = WebBrowser.create(WebGUIAssetServer.resolve(url), true, bridgeScript(false));
         mode = Mode.GUI_SCREEN;
         WebviewClientBridge.clearCache();
         return browser;
@@ -97,7 +105,7 @@ public final class WebSession {
             return browser;
         }
         closeActiveBrowser();
-        browser = WebBrowser.create(WebGUIAssetServer.resolve(url), true);
+        browser = WebBrowser.create(WebGUIAssetServer.resolve(url), true, bridgeScript(true));
         mode = Mode.HUD_OVERLAY;
         WebviewClientBridge.clearCache();
         return browser;

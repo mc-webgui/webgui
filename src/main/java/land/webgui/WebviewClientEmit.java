@@ -21,9 +21,9 @@ public final class WebviewClientEmit {
         String js = "(function(){"
                 + "var n=" + encodedName + ";"
                 + "var d=" + data + ";"
+                // Only the event. webgui.on() listens for it on window, so calling its
+                // handlers here as well ran every one of them twice.
                 + "window.dispatchEvent(new CustomEvent('webgui:'+n,{detail:d}));"
-                + "if(window.webgui&&window.webgui._hs&&window.webgui._hs[n])"
-                + "{window.webgui._hs[n].forEach(function(e){try{e.w({detail:d});}catch(x){}});}"
                 + "})();";
 
         if (main != null) executeJs(main, js);
@@ -46,8 +46,6 @@ public final class WebviewClientEmit {
                 + "if(typeof window.webgui==='undefined')window.webgui={};"
                 + "window.webgui.death=d;"
                 + "window.dispatchEvent(new CustomEvent('webgui:death',{detail:d}));"
-                + "if(window.webgui._hs&&window.webgui._hs['death'])"
-                + "{window.webgui._hs['death'].forEach(function(e){try{e.w({detail:d});}catch(x){}});}"
                 + "})();";
         executeJs(main, js);
     }

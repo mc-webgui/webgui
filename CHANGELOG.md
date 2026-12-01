@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2 - 2026-12-01
+
+### Fixed
+- **`window.webgui.on()` called every handler twice.** The mod both dispatched the event and called the handlers `on()` had registered for it, and `on()` registers them as listeners for that same event. A page using `on()` — the way the docs show for plain JavaScript — saw every server event twice, so a "buy" handler bought twice. Pages using `@webgui/client` were not affected: it listens for the event only.
+- **A page's own scripts could run before `window.webgui` existed.** The bridge was injected as the page started loading, but that is a message to the renderer, and a small page served from the same machine had already run its inline scripts by the time it arrived: they found no bridge, and the listeners they meant to register never were. The bridge is now installed through Chromium's developer-tools protocol to run at the start of every document, before anything the page runs itself.
+
 ## 2.0.1 - 2026-11-30
 
 ### Fixed
