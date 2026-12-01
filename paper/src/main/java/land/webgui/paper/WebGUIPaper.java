@@ -50,6 +50,7 @@ public final class WebGUIPaper extends JavaPlugin implements Listener, PluginMes
     static final String HELLO = "webgui:hello";
     static final String OPEN_WEB = "webgui:open_web";
     static final String EMIT_TO_PAGE = "webgui:emit_to_page";
+    static final String TRUSTED_ORIGINS = "webgui:trusted_origins";
     static final String PAGE_EVENT = "webgui:page_event";
 
     /** Players already told who we are, so a client that registers twice is greeted once. */
@@ -61,6 +62,7 @@ public final class WebGUIPaper extends JavaPlugin implements Listener, PluginMes
         messenger.registerOutgoingPluginChannel(this, HELLO);
         messenger.registerOutgoingPluginChannel(this, OPEN_WEB);
         messenger.registerOutgoingPluginChannel(this, EMIT_TO_PAGE);
+        messenger.registerOutgoingPluginChannel(this, TRUSTED_ORIGINS);
         messenger.registerIncomingPluginChannel(this, PAGE_EVENT, this);
 
         getServer().getPluginManager().registerEvents(this, this);
@@ -220,6 +222,20 @@ public final class WebGUIPaper extends JavaPlugin implements Listener, PluginMes
             report(sender, target, sent, "Opened " + sub + " for " + target.getName());
             return true;
         }
+        if (sub.equals("trust") && args.length >= 3) {
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) {
+                sender.sendMessage(ChatColor.RED + "No player named " + args[1]);
+                return true;
+            }
+            // Newline-joined, as the mod's trustedCommandOrigins are sent.
+            String origins = String.join("\n", Arrays.copyOfRange(args, 2, args.length));
+            boolean sent = send(target, TRUSTED_ORIGINS, new Wire.Writer()
+                    .string(origins, MAX_EVENT_DATA_LENGTH)
+                    .bytes());
+            report(sender, target, sent, "Trusted origins sent to " + target.getName());
+            return true;
+        }
         if (sub.equals("emit") && args.length >= 4) {
             Player target = Bukkit.getPlayerExact(args[1]);
             if (target == null) {
@@ -267,7 +283,7 @@ public final class WebGUIPaper extends JavaPlugin implements Listener, PluginMes
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
-            return filter(List.of("gui", "hud", "emit", "status"), args[0]);
+            return filter(List.of("gui", "hud", "emit", "trust", "status"), args[0]);
         }
         if (args.length == 2) {
             return filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).collect(Collectors.toList()), args[1]);

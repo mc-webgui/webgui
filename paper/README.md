@@ -13,6 +13,7 @@ This is a prototype. Its job is to answer one question before anything else is b
 | `/webgui hud <player> <url>` | Opens a HUD overlay. |
 | `/webgui emit <player> <event> <json>` | Sends an event to the open page. |
 | Page events | Logged, and echoed back to the page as `paper:echo` with `{ channel, data }`. |
+| `/webgui trust <player> <origin>...` | Tells the client which origins may run commands and use chat, as `trustedCommandOrigins` does on the mod. |
 | `/webgui status [player]` | Which `webgui:*` channels each client registered, and whether it was greeted. |
 
 Not yet: signed tokens, entity binding, the death screen, server-hosted pages, config, rate limiting.

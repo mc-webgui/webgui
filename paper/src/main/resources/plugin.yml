@@ -12,6 +12,7 @@ commands:
       /webgui gui <player> <url>
       /webgui hud <player> <url>
       /webgui emit <player> <event> <json>
+      /webgui trust <player> <origin> [origin...]
       /webgui status [player]
     permission: webgui.command
 
