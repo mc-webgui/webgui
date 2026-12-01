@@ -59,14 +59,14 @@ Pages can also be bound to an entity, so right-clicking a villager opens your sh
 
 | Minecraft | Loader |
 |-----------|--------|
-| 26\.2 · 26\.1.2 | NeoForge |
-| 1\.21.5 – 1.21.11 | Fabric · NeoForge |
+| 26\.3 · 26\.2 | Fabric · NeoForge |
+| 26\.1 – 26.1.2 | Fabric |
+| 26\.1.2 | NeoForge |
+| 1\.21.11 | Fabric · NeoForge |
 | 1\.21 – 1.21.1 | Fabric · NeoForge |
 | 1\.20.1 | Fabric |
 
-Minecraft 26 is NeoForge-only for now — Fabric is waiting on Yarn mappings for 26.x.
-
-**Installing:** on Fabric you need Fabric API, and that is it — the browser ships inside the jar. On NeoForge, add [Rinku](https://modrinth.com/mod/rinku) alongside it; launchers pick it up automatically. Chromium (~150 MB) downloads itself on first launch. Java 21, or Java 25 for Minecraft 26.
+**Installing:** on Fabric you need Fabric API; on NeoForge, nothing else. The browser engine ships inside the jar, and Chromium (~150 MB) downloads itself on first launch, once per machine. Java 21, or Java 25 for Minecraft 26.
 
 ## Links
 

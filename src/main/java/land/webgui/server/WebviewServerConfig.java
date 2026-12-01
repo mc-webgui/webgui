@@ -72,6 +72,10 @@ public final class WebviewServerConfig {
     // on join; the client rejects command requests from any other origin. Empty = no page may run commands.
     private List<String> trustedCommandOrigins = new ArrayList<>();
 
+    // Text Placeholder API ids (namespace:name) a page may ask the value of with
+    // webgui.resolvePlaceholders. Empty = none. URLs are filled in regardless.
+    private List<String> pagePlaceholders = new ArrayList<>();
+
     private static WebviewServerConfig instance = new WebviewServerConfig();
 
     private WebviewServerConfig() {}
@@ -110,6 +114,10 @@ public final class WebviewServerConfig {
             JsonArray origins = new JsonArray();
             origins.add("https://your-site.example");
             o.add("trustedCommandOrigins", origins);
+
+            JsonArray placeholders = new JsonArray();
+            placeholders.add("player:playtime");
+            o.add("pagePlaceholders", placeholders);
 
             String json = GSON.toJson(o);
             Files.writeString(examplePath(), json, StandardCharsets.UTF_8);
@@ -171,6 +179,13 @@ public final class WebviewServerConfig {
             }
         }
         trustedCommandOrigins = cleaned;
+        List<String> ids = new ArrayList<>();
+        if (pagePlaceholders != null) {
+            for (String p : pagePlaceholders) {
+                if (p != null && !p.isBlank()) ids.add(WebviewPlaceholderApi.strip(p));
+            }
+        }
+        pagePlaceholders = ids;
     }
 
     static Gson gson() {
@@ -288,6 +303,12 @@ public final class WebviewServerConfig {
     public static boolean updateNotifyInChat() {
         Boolean v = instance.updateNotifyInChat;
         return v == null || v;
+    }
+
+    /** Placeholder ids a page may ask the value of, without the surrounding %. Never null. */
+    public static List<String> pagePlaceholders() {
+        List<String> p = instance.pagePlaceholders;
+        return p == null ? Collections.emptyList() : p;
     }
 
     /** Origins whose pages may run commands as the player. Never null. */

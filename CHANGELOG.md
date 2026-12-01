@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.2.0 - 2026-12-01
+
+### Added
+- **Minecraft 26.1 – 26.1.2 on Fabric.** One build covers the whole 26.1 line, as Fabric API does; NeoForge stays on 26.1.2, the only 26.1 version it has stable builds for. ([#61](https://github.com/mc-webgui/webgui/issues/61))
+- **The 1.21.1 builds are listed under 1.21 as well,** which they have always run on. A player who filters Modrinth by 1.21 now finds them, and a 1.21 server's update check sees new versions. ([#60](https://github.com/mc-webgui/webgui/issues/60))
+
+### Changed
+- **Minecraft 26.3 is out of beta.** Both builds ship as regular releases, built against NeoForge's first stable line for 26.3 and the current Fabric API. Launchers and modpack tools that hide betas now offer them. ([#59](https://github.com/mc-webgui/webgui/issues/59))
+- Updated NeoForge (26.3.0.118, 26.2.0.95, 26.1.2.130, 21.11.48, 21.1.268), Fabric API (0.167.0 for 26.3, 0.116.18 for 1.21.1) and Fabric Loader 0.20.1 for development. The mod still runs on Fabric Loader 0.18 and later. ([#62](https://github.com/mc-webgui/webgui/issues/62))
+- **The install steps no longer ask NeoForge players for Rinku.** The browser engine has shipped inside WebGUI since 2.0.0; the README and the Modrinth page had not caught up.
+
+## 2.1.0 - 2026-12-01
+
+### Added
+- **The game's font, for pages.** `window.webgui.gameFont` is a stylesheet that declares `font-family: "Minecraft"`: link it and set the family, and a page's text looks like the game's, Cyrillic and accented Latin included. The font is built from the game's own bitmap sheets, from the player's resource packs, into a TrueType file where every pixel is a square, so at sizes that are multiples of 8px it is as crisp as in the game. No font file to ship, and no licence to worry about. Characters the game draws with its fallback unifont are left to the browser's fallback font. ([#44](https://github.com/mc-webgui/webgui/issues/44))
+- **Placeholders from [Text Placeholder API](https://placeholders.pb4.eu/)**, when it is installed (Fabric). Every `%namespace:name%` in a page URL — from `/webgui gui`, `/webgui hud`, a bound entity or the config — is filled in for the player the page opens for, URL-encoded: `?rank=%luckperms:prefix%` arrives as the player's rank. A page can also ask: `await webgui.resolvePlaceholders(['player:playtime'])`, answered only for the ids listed in the new `pagePlaceholders` setting in `config/webgui/server.json`, so a page reads what the operator chose to share; any other id comes back `null`. Without the mod a URL is left as it is. ([#50](https://github.com/mc-webgui/webgui/issues/50))
+- **Chat, for pages from a trusted origin.** Each message the player receives arrives as a `webgui:chat` event: `{ text, json, type, sender? }`, where `json` is the game's own text format so a page can keep the colours, `type` is `chat` or `system`, and `sender` (`{ uuid, name }`) is there for a player's message. `window.webgui.sendChat(message)` says something in chat as the player, signed like a typed message; anything starting with `/` is refused, as commands keep going through `runCommand`. Both are limited to the origins in [`trustedCommandOrigins`](https://webgui.space/guide/server-config#trusted-command-origins): a player's chat, private messages included, is not for just any page. At most five messages every ten seconds. The action bar is not chat and is left out. ([#51](https://github.com/mc-webgui/webgui/issues/51))
+- **The game's own resources, for pages.** `window.webgui.gameAssets` is an address a page can append `namespace/path` to — `gameAssets + 'minecraft/textures/item/diamond.png'` — and get the file as the player's resource packs have it. A shop or an inventory page can show the real item icons without shipping copies of them, and they change with the player's resource pack. Read-only, behind a token minted once per game, and only what a resource id can name. ([#44](https://github.com/mc-webgui/webgui/issues/44))
+- **Toasts.** `window.webgui.showToast({ title, description, icon, duration })` shows a toast in the corner of the screen, drawn like an advancement: the same frame, an item for an icon (`minecraft:diamond`), a title and a line below it. It belongs to the game rather than the page, so it stays up after the page closes — a shop can close on a purchase and still confirm it. A page may show five every ten seconds; the rest are dropped. ([#54](https://github.com/mc-webgui/webgui/issues/54))
+  - The server can show one without any page open: `WebviewApi.showToast(player, title, description, icon)` or `/webgui toast <targets> <title> [description]`. It travels as the page event `webgui:toast`, so no new channel is involved; a client older than 2.1.0 hands it to an open page instead of showing it.
+- **`client.language`** — the language the game is set to, such as `en_us` or `ru_ru`, so a page can pick its own translation to match. `navigator.language` is the operating system's, which is not always what the player plays in. Also available as `{player_language}` in the URL of a GUI bound to an entity; empty on 1.20.1 servers, which do not keep it. ([#47](https://github.com/mc-webgui/webgui/issues/47))
+
+### Fixed
+- **The 1.21.11 builds no longer claim to run on 1.21.5 – 1.21.10.** They declared that range, so the loader accepted them there and the game crashed on start: 1.21.11 renamed a class the mod uses throughout. On an older 1.21 the loader now says the mod needs 1.21.11 instead. Builds before 2.1.0 still declare the old range; use them only on the version they were built for.
+
+## 2.0.2 - 2026-12-01
+
+### Fixed
+- **`window.webgui.on()` called every handler twice.** The mod both dispatched the event and called the handlers `on()` had registered for it, and `on()` registers them as listeners for that same event. A page using `on()` — the way the docs show for plain JavaScript — saw every server event twice, so a "buy" handler bought twice. Pages using `@webgui/client` were not affected: it listens for the event only.
+- **A page's own scripts could run before `window.webgui` existed.** The bridge was injected as the page started loading, but that is a message to the renderer, and a small page served from the same machine had already run its inline scripts by the time it arrived: they found no bridge, and the listeners they meant to register never were. The bridge is now installed through Chromium's developer-tools protocol to run at the start of every document, before anything the page runs itself.
+
 ## 2.0.1 - 2026-11-30
 
 ### Fixed

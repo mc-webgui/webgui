@@ -20,6 +20,8 @@ public final class WebviewScriptInject {
         // Encoded rather than interpolated: it is a URL built at runtime, and a quote in
         // it would turn this whole script into a syntax error at the worst moment.
         String base = GSON.toJson(assetsBase == null ? "" : assetsBase);
+        String gameAssets = GSON.toJson(WebGUIAssetServer.gameAssetsBase());
+        String gameFont = GSON.toJson(WebGUIAssetServer.gameFontStylesheet());
         return """
                 (function () {
                   if (typeof window.webgui === 'undefined') window.webgui = {};
@@ -29,7 +31,13 @@ public final class WebviewScriptInject {
                   // Whether this page is the HUD overlay rather than a full screen. A HUD
                   // is sized for glanceable content, so a page worth writing for both
                   // needs to know which one it is in.
-                  window.webgui.isHud = %s;""".formatted(base, hudMode) + """
+                  window.webgui.isHud = %s;
+                  // The game's own resources, as the player's resource packs have them:
+                  // gameAssets + 'minecraft/textures/item/diamond.png'.
+                  window.webgui.gameAssets = %s;
+                  // A stylesheet declaring the game's own font as "Minecraft":
+                  // <link rel="stylesheet" href="..."> and font-family: Minecraft.
+                  window.webgui.gameFont = %s;""".formatted(base, hudMode, gameAssets, gameFont) + """
 
                   // webgui://whatever.html, as a link a page can actually click.
                   //
@@ -86,6 +94,45 @@ public final class WebviewScriptInject {
                   if (typeof window.webgui.closeGui !== 'function') {
                     window.webgui.closeGui = function () {
                       window.webgui.postToGame({ channel: 'close' });
+                    };
+                  }
+                  if (typeof window.webgui.showToast !== 'function') {
+                    // A toast of the game's own, which outlives this page.
+                    window.webgui.showToast = function (toast) {
+                      var t = toast || {};
+                      window.webgui.postToGame({ channel: 'toast', title: t.title,
+                        description: t.description, icon: t.icon, duration: t.duration });
+                    };
+                  }
+                  if (typeof window.webgui.sendChat !== 'function') {
+                    // Says something in chat as the player; trusted origins only.
+                    window.webgui.sendChat = function (message) {
+                      window.webgui.postToGame({ channel: 'chat', message: String(message) });
+                    };
+                  }
+                  if (typeof window.webgui.resolvePlaceholders !== 'function') {
+                    // Values of Text Placeholder API placeholders the server chose to share.
+                    // Resolves to { 'player:playtime': '3h 12m', ... }; a key the server does
+                    // not share comes back as null.
+                    window.webgui.resolvePlaceholders = function (keys) {
+                      var id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+                      return new Promise(function (resolve, reject) {
+                        var done = false;
+                        function onReply(e) {
+                          var r = e.detail || {};
+                          if (r.id !== id) return;
+                          done = true;
+                          window.removeEventListener('webgui:webgui:placeholders', onReply);
+                          if (r.error) reject(new Error(r.error)); else resolve(r.values || {});
+                        }
+                        window.addEventListener('webgui:webgui:placeholders', onReply);
+                        window.webgui.postToGame({ channel: 'webgui:placeholders', id: id, keys: keys || [] });
+                        setTimeout(function () {
+                          if (done) return;
+                          window.removeEventListener('webgui:webgui:placeholders', onReply);
+                          reject(new Error('no answer from the server'));
+                        }, 5000);
+                      });
                     };
                   }
                   if (typeof window.webgui.respawn !== 'function') {

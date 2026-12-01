@@ -73,6 +73,28 @@ public final class WebviewPageToClientBridge {
                 String msg   = obj.has("message") ? obj.get("message").getAsString() : request;
                 log(level, msg);
             }
+            // A toast belongs to the game, not to the page, so it never reaches the server
+            // and outlives the page that asked for it. Rate limited in WebToast.
+            case "toast" -> {
+                final JsonObject spec = obj;
+                Minecraft.getInstance().execute(() -> WebToast.show(spec, true));
+            }
+            // Spoken as the player, so only from where commands are allowed from too.
+            case "chat" -> {
+                if (frame == null || !frame.isMain() || !WebGUITrustedOrigins.isTrusted(frame.getURL())) {
+                    WebGUIMod.LOGGER.warn("[webgui] blocked chat from untrusted origin: {}",
+                            frame != null ? frame.getURL() : "?");
+                    callback.failure(-4, "untrusted origin");
+                    return;
+                }
+                String message = obj.has("message") && !obj.get("message").isJsonNull()
+                        ? obj.get("message").getAsString() : null;
+                String refused = WebviewChatBridge.send(message);
+                if (refused != null) {
+                    callback.failure(-6, refused);
+                    return;
+                }
+            }
             case "close" -> {
                 Minecraft mc = Minecraft.getInstance();
                 mc.execute(() -> {

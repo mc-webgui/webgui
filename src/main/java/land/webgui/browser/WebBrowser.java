@@ -1,6 +1,8 @@
 package land.webgui.browser;
 
+import com.google.gson.JsonObject;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import land.webgui.WebSession;
 import org.cef.CefClient;
 import space.webgui.wmc.api.ConsoleLevel;
@@ -40,8 +42,15 @@ public final class WebBrowser {
     private final BrowserTexture texture = new BrowserTexture();
     private final BrowserCursor cursor = new BrowserCursor();
 
+    /** Where a browser waits while the script that must run before every page is set up. */
+    private static final String BLANK = "about:blank";
+    /** Setting that script up is one protocol call; past this, go without it. */
+    private static final long BOOTSTRAP_TIMEOUT_SECONDS = 5;
+
     private volatile WebView view;
     private volatile boolean closed;
+    /** On the blank page, waiting for the start script before going to the real one. */
+    private volatile boolean bootstrapping;
 
     // Remembered until there is a browser to tell.
     private String pendingUrl;
@@ -148,8 +157,32 @@ public final class WebBrowser {
      * before then draws nothing, which is what {@link #isTextureReady} is for.
      */
     public static WebBrowser create(String url, boolean transparent) {
+        return create(url, transparent, null);
+    }
+
+    /**
+     * Opens a page, with a script that runs in every document it loads before the
+     * document's own.
+     *
+     * <p>Which is the only way to be first. Running a script when a load starts is a message
+     * to the renderer, and a small page served from the same machine has parsed and run its
+     * inline scripts before that message lands: they found no {@code window.webgui}, and the
+     * handlers they meant to register were never registered. Chromium's own answer is
+     * {@code Page.addScriptToEvaluateOnNewDocument}, but it only applies to documents created
+     * after it is set, and the protocol is not there until the browser has loaded something.
+     * So the browser loads a blank page first, the script is set, and only then does it go
+     * where it was asked to.
+     *
+     * @param startScript run at the start of every document, or null for none
+     */
+    public static WebBrowser create(String url, boolean transparent, String startScript) {
         WebBrowser browser = new WebBrowser();
-        WebViewSpec spec = WebViewSpec.of(url).transparent(transparent);
+        boolean early = startScript != null && !startScript.isBlank();
+        if (early) {
+            browser.bootstrapping = true;
+            browser.pendingUrl = url;
+        }
+        WebViewSpec spec = WebViewSpec.of(early ? BLANK : url).transparent(transparent);
         WebRuntime.get().open(spec).whenComplete((opened, failure) -> {
             if (failure != null || opened == null) {
                 return;
@@ -159,25 +192,74 @@ public final class WebBrowser {
                 return;
             }
             browser.adopt(opened);
+            if (early) {
+                browser.installThenNavigate(opened, startScript);
+            }
         });
         return browser;
+    }
+
+    private void installThenNavigate(WebView opened, String startScript) {
+        JsonObject params = new JsonObject();
+        params.addProperty("source", startScript);
+        // Page.enable first, and not as a formality: without it Chromium accepts the script,
+        // answers with an identifier, and never runs it.
+        opened.devtools().call("Page.enable", null)
+                .thenCompose(ignored -> opened.devtools().call(
+                        "Page.addScriptToEvaluateOnNewDocument", params.toString()))
+                .orTimeout(BOOTSTRAP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .whenComplete((result, failure) -> {
+                    if (failure != null) {
+                        // Late rather than never: the bridge is still injected as the page
+                        // loads, which is how it always worked, race and all.
+                        land.webgui.WebGUIMod.LOGGER.warn(
+                                "webgui: could not set the page bridge up front ({}); injecting it on load instead",
+                                failure.toString());
+                    }
+                    finishBootstrap(opened);
+                });
+    }
+
+    private synchronized void finishBootstrap(WebView opened) {
+        if (!bootstrapping) {
+            return;
+        }
+        bootstrapping = false;
+        String target = pendingUrl;
+        pendingUrl = null;
+        if (closed || opened.isClosed() || target == null) {
+            return;
+        }
+        opened.load(target);
     }
 
     private synchronized void adopt(WebView opened) {
         this.view = opened;
         opened.addListener(new WebViewListener() {
+            // The blank page loaded while the bridge is being set up is nobody's business:
+            // told about it, the screen would mark itself ready and push data to a page
+            // that is about to be replaced.
             @Override
             public void onLoadStart(String url) {
+                if (bootstrapping) {
+                    return;
+                }
                 LISTENERS.forEach(listener -> listener.onLoadStart(WebBrowser.this, url));
             }
 
             @Override
             public void onLoadEnd(String url, int httpStatus) {
+                if (bootstrapping) {
+                    return;
+                }
                 LISTENERS.forEach(listener -> listener.onLoadEnd(WebBrowser.this, url, httpStatus));
             }
 
             @Override
             public void onLoadFailed(String url, int errorCode, String description) {
+                if (bootstrapping) {
+                    return;
+                }
                 LISTENERS.forEach(listener ->
                         listener.onLoadFailed(WebBrowser.this, url, errorCode, description));
             }
@@ -218,7 +300,8 @@ public final class WebBrowser {
         if (hasPendingZoom) {
             opened.setZoom(pendingZoom);
         }
-        if (pendingUrl != null) {
+        // While bootstrapping the address waits for the bridge; finishBootstrap goes there.
+        if (pendingUrl != null && !bootstrapping) {
             opened.load(pendingUrl);
             pendingUrl = null;
         }
@@ -261,7 +344,7 @@ public final class WebBrowser {
 
     public synchronized void loadURL(String url) {
         WebView current = view;
-        if (current == null) {
+        if (current == null || bootstrapping) {
             pendingUrl = url;
             return;
         }
@@ -270,7 +353,7 @@ public final class WebBrowser {
 
     public String getURL() {
         WebView current = view;
-        if (current == null) {
+        if (current == null || bootstrapping) {
             return pendingUrl;
         }
         return current.url();

@@ -22,13 +22,13 @@ public final class WebviewPageLoadHooks {
                 WebGUIDevTools.attachOnce(active);
                 WebGUIBrowserTuning.applyOnce(active);
 
-                // Before the document's own scripts, not after them. Injecting only at
-                // load end meant a plain <script> touching window.webgui threw, because
-                // inline scripts run while the document is still parsing — so the very
-                // first thing anyone writes on their first page failed with
-                // "Cannot read properties of undefined". It is injected again at load
-                // end; the script is written to be idempotent, and a page that replaces
-                // its own document would otherwise lose the bridge.
+                // A fallback now. The bridge is set up front, to run before each
+                // document's own scripts (see WebBrowser.create); this message reaches the
+                // renderer only after a small local page has already run its inline
+                // scripts, which is why that was needed. It stays for a browser where the
+                // up-front setup failed, and it is injected again at load end; the script
+                // is idempotent, and a page that replaces its own document would otherwise
+                // lose the bridge.
                 injectBridgeScript(active);
 
                 if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY) {

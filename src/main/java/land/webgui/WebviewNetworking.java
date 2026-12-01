@@ -416,6 +416,7 @@ public final class WebviewNetworking {
     }
 
     private static String withPlayerToken(ServerPlayer player, String url) {
+        url = land.webgui.server.WebviewPlaceholderApi.expandUrl(player, url);
         if (!WebviewServerConfig.enableTokens()) {
             return sanitizeUrl(url);
         }
@@ -547,6 +548,7 @@ public final class WebviewNetworking {
     }
 
     private static String withPlayerToken(ServerPlayer player, String url) {
+        url = land.webgui.server.WebviewPlaceholderApi.expandUrl(player, url);
         if (!WebviewServerConfig.enableTokens()) {
             return sanitizeUrl(url);
         }
