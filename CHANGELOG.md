@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.0 - Unreleased
+
+### Added
+- **WebGUI for Paper.** A Paper plugin, `webgui-paper-2.3.0.jar`, published next to the mod on Modrinth for the `paper` and `purpur` loaders. A Paper server can now show pages to players running the WebGUI client mod, which stays the same mod they already have. Runs on every Paper release from 1.20.1 to 26.3; CI boots it on each. ([#48](https://github.com/mc-webgui/webgui/issues/48))
+  - The same `server.json` as the mod, in `plugins/WebGUI/`: signed tokens, the auto HUD on join, the main-menu page, `trustedCommandOrigins`, `requireClientMod`, `pageEventsPerSecond`, `updateNotifyInChat`. A file copied from a mod server works, and a backend that checks tokens needs no change.
+  - `/webgui gui`, `/webgui hud`, `/webgui emit`, `/webgui reload` and `/webgui status`, with vanilla target selectors and a permission per subcommand.
+  - For other plugins: `WebGUI.openGui`, `openHud`, `emitToPage` and `sendMainMenuUrl`, and `PageEventReceivedEvent` for what pages send.
+  - Not yet: GUIs bound to entities, the death screen, pages the server hosts (`webgui://`), placeholders and toasts. Pages must be on the web for now.
+
+### Changed
+- The protocol, the signed token and the rate limiter now live in one module both the mod and the plugin are built from, and the mod's tests check, on every Minecraft version, that its packets match the module byte for byte. Nothing changes on the wire. ([#65](https://github.com/mc-webgui/webgui/issues/65))
+
 ## 2.2.0 - 2026-12-01
 
 ### Added

@@ -65,6 +65,9 @@ Pages can also be bound to an entity, so right-clicking a villager opens your sh
 | 1\.21.11 | Fabric · NeoForge |
 | 1\.21 – 1.21.1 | Fabric · NeoForge |
 | 1\.20.1 | Fabric |
+| 1\.20.1 – 26.3 | Paper plugin, server only |
+
+**Paper servers** can install the WebGUI plugin from this page instead of the mod; players still need the client mod. Pages bound to entities, the death screen and pages the server hosts are mod-only for now.
 
 **Installing:** on Fabric you need Fabric API; on NeoForge, nothing else. The browser engine ships inside the jar, and Chromium (~150 MB) downloads itself on first launch, once per machine. Java 21, or Java 25 for Minecraft 26.
 

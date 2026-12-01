@@ -1,40 +1,37 @@
-# WebGUI for Paper (prototype)
+# WebGUI for Paper
 
-A Paper plugin that speaks the WebGUI protocol, so players with the unchanged WebGUI client mod can be shown pages by a Paper server. Tracking issue: #48.
+The server side of WebGUI as a Paper plugin. Players use the same WebGUI client mod as on a Fabric or NeoForge server; the plugin speaks the same protocol, from the same sources (`../protocol`), and is released with the mod under the same version.
 
-This is a prototype. Its job is to answer one question before anything else is built: **does each loader's client announce its WebGUI channels to a Paper server?** Paper delivers a plugin message only on a channel the client registered and silently drops everything else, so a client that does not register looks exactly like a client without the mod.
+User documentation: <https://webgui.space/guide/paper>. Tracking issue: #48.
 
-## What it does
+## Layout
 
 | | |
 |---|---|
-| Handshake | Sends `webgui:hello` once the client registers it, so a protocol mismatch is reported to the player as with the mod. |
-| `/webgui gui <player> <url>` | Opens a full-screen page. |
-| `/webgui hud <player> <url>` | Opens a HUD overlay. |
-| `/webgui emit <player> <event> <json>` | Sends an event to the open page. |
-| Page events | Logged, and echoed back to the page as `paper:echo` with `{ channel, data }`. |
-| `/webgui trust <player> <origin>...` | Tells the client which origins may run commands and use chat, as `trustedCommandOrigins` does on the mod. |
-| `/webgui status [player]` | Which `webgui:*` channels each client registered, and whether it was greeted. |
-
-Not yet: signed tokens, entity binding, the death screen, server-hosted pages, config, rate limiting.
+| `WebGUIPaper` | The plugin: channels, page events, reload. |
+| `PaperConfig` | `plugins/WebGUI/server.json`, with the mod's field names. |
+| `Clients` | The handshake, what a client gets on join, and players without WebGUI. |
+| `Pages` | Everything sent to a client, with the player's signed token on page URLs. |
+| `Commands` | `/webgui gui`, `hud`, `emit`, `reload`, `status`. |
+| `WebGUI`, `PageEventReceivedEvent` | The API for other plugins. |
+| `UpdateChecker` | Asks Modrinth for a newer build for this Paper version. |
 
 ## Build
 
 From the repository root:
 
 ```bash
-./gradlew -p paper build
+./gradlew :paper:build
 ```
 
-The jar is `paper/build/libs/webgui-paper-<version>.jar`. It is a separate Gradle build for now, so it cannot affect the mod's Stonecutter build. It is compiled against Paper 1.20.1 and Java 17, so the same jar should load on every newer server.
+The jar is `paper/build/libs/webgui-paper-<version>.jar`. It is compiled against the Paper 1.20.1 API for Java 17, so one jar runs on every Paper from 1.20.1 to 26.x. The protocol tests in `../protocol/src/test` run as part of this build.
 
-## Testing it
+## Testing against a real server
 
-1. Run a Paper server (1.21.11 matches a mod target on both loaders) with the jar in `plugins/`.
-2. Join with a **Fabric** client running WebGUI. The server log prints `<name> listens on: …`, and `Sent hello to <name>` if the handshake channel was registered.
-3. Run `/webgui gui <name> https://example.com`. The page should open.
-4. Run `/webgui emit <name> test {"a":1}`. A page listening with `onWebGUIEvent('test', …)` should receive it.
-5. From a page, call `postToGame({ channel: 'ping', x: 1 })`. The server log shows it, and the page receives `paper:echo`.
-6. Repeat 2–5 with a **NeoForge** client. This is the step the prototype exists for.
+`.github/scripts/paper-smoke-test.sh <minecraft-version> <jar>` downloads that Paper, boots it with the plugin and checks it enables, answers `/webgui status` and stops cleanly. CI runs it on every Paper release from 1.20.1 on.
 
-Record the result for each loader and version in #48. If NeoForge reports `no webgui channels`, the client needs a change before the plugin can serve NeoForge players.
+For a manual test, put the jar in a Paper server's `plugins/` and join with a client running the WebGUI mod. `/webgui status` shows which players have WebGUI and which channels their client registered.
+
+## Not yet
+
+Compared with the mod's server side: GUIs bound to entities (#72), the death screen (#73), server-hosted `webgui://` pages (#74), PlaceholderAPI (#75) and toasts (#76).

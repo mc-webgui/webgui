@@ -33,8 +33,11 @@ WebGUI is a Fabric & NeoForge mod that embeds a real Chromium browser directly i
 | 1.21.11 | Fabric · NeoForge | ✅ Active |
 | 1.21 – 1.21.1 | Fabric · NeoForge | ✅ Supported |
 | 1.20.1 | Fabric | ✅ Supported |
+| 1.20.1 – 26.3 | Paper plugin (server only) | ✅ Active |
 
 Chromium (~150 MB) is downloaded on first launch, once per machine, outside the game folder.
+
+A Paper server can use the WebGUI plugin instead of the mod; players still need the client mod. See [WebGUI for Paper](https://webgui.space/guide/paper).
 
 ---
 
