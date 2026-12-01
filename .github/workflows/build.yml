@@ -105,7 +105,9 @@ jobs:
       - name: Build and test
         run: |
           chmod +x gradlew
-          ./gradlew :paper:build --stacktrace
+          # On demand: the plugin needs none of the eleven mod targets configured, and
+          # resolving their dependencies here only adds ways for this job to fail.
+          ./gradlew :paper:build --configure-on-demand --stacktrace
 
       - name: Paper smoke test
         run: |

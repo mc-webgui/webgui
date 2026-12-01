@@ -133,11 +133,16 @@ final class Commands implements TabExecutor {
     }
 
     private void status(CommandSender sender, String selector) {
+        // The version first and always: it is what an operator checking an empty server wants.
+        sender.sendMessage(Component.text("WebGUI " + plugin.version() + " for Paper, protocol " + Protocol.VERSION));
+        if (selector.equals("@a") && Bukkit.getOnlinePlayers().isEmpty()) {
+            sender.sendMessage(Component.text(" No players online.", NamedTextColor.GRAY));
+            return;
+        }
         List<Player> players = players(sender, selector);
         if (players == null) {
             return;
         }
-        sender.sendMessage(Component.text("WebGUI " + plugin.version() + " for Paper, protocol " + Protocol.VERSION));
         for (Player player : players) {
             Set<String> ours = new TreeSet<>();
             for (String channel : player.getListeningPluginChannels()) {
