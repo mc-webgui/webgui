@@ -13,10 +13,10 @@ on:
         type: boolean
         default: false
       only:
-        description: 'Which loader to publish. Use with force_publish to repair one without duplicating the other.'
+        description: 'Which loader to publish. Use with force_publish to repair one without duplicating the others.'
         type: choice
         default: all
-        options: [all, fabric, neoforge]
+        options: [all, fabric, neoforge, paper]
 
 concurrency:
   group: release-main
@@ -64,9 +64,10 @@ jobs:
 
           only='${{ inputs.only }}'
           case "${only:-all}" in
-            fabric)   echo "fabric=true"  >> "$GITHUB_OUTPUT"; echo "neoforge=false" >> "$GITHUB_OUTPUT" ;;
-            neoforge) echo "fabric=false" >> "$GITHUB_OUTPUT"; echo "neoforge=true"  >> "$GITHUB_OUTPUT" ;;
-            *)        echo "fabric=true"  >> "$GITHUB_OUTPUT"; echo "neoforge=true"  >> "$GITHUB_OUTPUT" ;;
+            fabric)   echo "fabric=true"  >> "$GITHUB_OUTPUT"; echo "neoforge=false" >> "$GITHUB_OUTPUT"; echo "paper=false" >> "$GITHUB_OUTPUT" ;;
+            neoforge) echo "fabric=false" >> "$GITHUB_OUTPUT"; echo "neoforge=true"  >> "$GITHUB_OUTPUT"; echo "paper=false" >> "$GITHUB_OUTPUT" ;;
+            paper)    echo "fabric=false" >> "$GITHUB_OUTPUT"; echo "neoforge=false" >> "$GITHUB_OUTPUT"; echo "paper=true"  >> "$GITHUB_OUTPUT" ;;
+            *)        echo "fabric=true"  >> "$GITHUB_OUTPUT"; echo "neoforge=true"  >> "$GITHUB_OUTPUT"; echo "paper=true"  >> "$GITHUB_OUTPUT" ;;
           esac
 
       # Extract only the current version's section from CHANGELOG.md so each
@@ -104,7 +105,7 @@ jobs:
           ./gradlew :1.20.1-fabric:build :1.21.1-fabric:build :1.21.11-fabric:build \
                     :1.21.1-neoforge:build :1.21.11-neoforge:build \
                     :26.1.2-neoforge:build :26.1.2-fabric:build :26.2-neoforge:build :26.2-fabric:build \
-                    :26.3-fabric:build :26.3-neoforge:build --no-daemon
+                    :26.3-fabric:build :26.3-neoforge:build :paper:build --no-daemon
         env:
           GRADLE_OPTS: -Xmx2g
 
@@ -121,6 +122,13 @@ jobs:
       - name: Server smoke test (NeoForge)
         if: steps.check.outputs.release == 'true'
         run: bash .github/scripts/server-smoke-test.sh :1.21.11-neoforge 600
+
+      # Build checks boot the plugin on every Paper release; this boots the jar being shipped.
+      - name: Server smoke test (Paper)
+        if: steps.check.outputs.release == 'true'
+        run: |
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"
+          bash .github/scripts/paper-smoke-test.sh 1.21.11 "paper/build/libs/webgui-paper-${{ steps.meta.outputs.version }}.jar" 300
 
       # Publish each jar as its own Modrinth version (one per MC version + loader)
       # game-versions lists every version the jar declares in minecraft_range, so a
@@ -300,6 +308,46 @@ jobs:
           game-versions: '26.3'
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/26.3-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
+
+      # The Paper plugin, in the same project as the mod. Launchers filter by loader, so a
+      # mod player is never offered it, and the server owner finds it next to the client mod
+      # their players need. Listed for every Paper release CI boots it on (build.yml).
+      - name: Publish Paper plugin to Modrinth
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.paper == 'true'
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: tDw1xQja
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-featured: false
+          name: WebGUI ${{ steps.meta.outputs.version }} (Paper plugin)
+          version: ${{ steps.meta.outputs.version }}+paper
+          version-type: release
+          loaders: |
+            paper
+            purpur
+          game-versions: |
+            1.20.1
+            1.20.2
+            1.20.4
+            1.20.5
+            1.20.6
+            1.21
+            1.21.1
+            1.21.3
+            1.21.4
+            1.21.5
+            1.21.6
+            1.21.7
+            1.21.8
+            1.21.9
+            1.21.10
+            1.21.11
+            26.1.1
+            26.1.2
+            26.2
+            26.3
+          changelog: ${{ steps.notes.outputs.body }}
+          files: paper/build/libs/webgui-paper-${{ steps.meta.outputs.version }}.jar
 
       # CurseForge — mirrors the Modrinth uploads. Only runs when the CURSEFORGE_ID
       # repo variable is set, and never blocks the (gated) Modrinth release:
@@ -500,4 +548,5 @@ jobs:
             versions/*/build/libs/*.jar
             !versions/*/build/libs/*-dev.jar
             !versions/*/build/libs/*-sources.jar
+            paper/build/libs/webgui-paper-*.jar
           fail_on_unmatched_files: false
