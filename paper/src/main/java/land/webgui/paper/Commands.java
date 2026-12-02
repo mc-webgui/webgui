@@ -26,6 +26,9 @@ import org.bukkit.entity.Player;
  * /webgui toast &lt;targets&gt; &lt;title&gt; [description]   (a title with spaces goes in quotes)
  * /webgui bind entity &lt;entities&gt; &lt;url&gt; [cancel_interaction]
  * /webgui unbind entity &lt;entities&gt;
+ * /webgui screen here &lt;id&gt; &lt;width&gt; &lt;height&gt; &lt;url&gt;
+ * /webgui screen add &lt;id&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;facing&gt; &lt;width&gt; &lt;height&gt; &lt;url&gt;
+ * /webgui screen remove|list|url|resolution|transparent|emit ...
  * /webgui reload
  * /webgui status [targets]
  * </pre>
@@ -34,7 +37,7 @@ import org.bukkit.entity.Player;
  */
 final class Commands implements TabExecutor {
 
-    private static final List<String> SUBCOMMANDS = List.of("gui", "hud", "emit", "toast", "bind", "unbind", "reload", "status");
+    private static final List<String> SUBCOMMANDS = List.of("gui", "hud", "emit", "toast", "bind", "unbind", "screen", "reload", "status");
 
     private final WebGUIPaper plugin;
 
@@ -85,6 +88,12 @@ final class Commands implements TabExecutor {
                     return false;
                 }
                 unbind(sender, args[2]);
+            }
+            case "screen" -> {
+                if (args.length < 2) {
+                    return false;
+                }
+                new ScreenCommands(plugin).run(sender, Arrays.copyOfRange(args, 1, args.length));
             }
             case "reload" -> {
                 plugin.reload();
@@ -299,6 +308,9 @@ final class Commands implements TabExecutor {
                     .collect(Collectors.toList()), args[0]);
         }
         String sub = args[0].toLowerCase();
+        if (sub.equals("screen")) {
+            return ScreenCommands.complete(plugin, Arrays.copyOfRange(args, 1, args.length));
+        }
         if (args.length == 2 && (sub.equals("bind") || sub.equals("unbind"))) {
             return filter(List.of("entity"), args[1]);
         }
@@ -322,7 +334,7 @@ final class Commands implements TabExecutor {
         return List.of();
     }
 
-    private static List<String> filter(List<String> options, String prefix) {
+    static List<String> filter(List<String> options, String prefix) {
         String p = prefix.toLowerCase();
         return options.stream().filter(o -> o.toLowerCase().startsWith(p)).collect(Collectors.toList());
     }

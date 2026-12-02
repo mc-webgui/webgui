@@ -30,6 +30,7 @@ Pages do not have to look like Minecraft: a tactical shooter and a city roleplay
 
 - **Full-screen GUI** — open any URL as a screen that closes with Esc
 - **HUD overlay** — transparent overlay on top of the game; toggle interactive mode with `` ` ``
+- **Screens in the world** — hang a page on a wall or over a spawn; every player sees it and clicks it with the crosshair
 - **Auto HUD on join** — automatically shows a HUD overlay when a player connects
 - **Custom main menu** — players press `F6` to open your web page
 - **Live client data** — the mod pushes `window.webgui.client` (position, look direction, health, food, XP level, gamemode, dimension, server info) to the page at 20 TPS
@@ -88,6 +89,7 @@ Restart the server and join to test.
 ```
 /webgui gui <targets> <url>   — open a full-screen GUI for players
 /webgui hud <targets> <url>   — open a HUD overlay for players
+/webgui screen here <id> <width> <height> <url>   — hang a page on the block you look at
 ```
 
 Requires operator level 2. Supports `fabric-permissions-api` (LuckPerms, etc.).

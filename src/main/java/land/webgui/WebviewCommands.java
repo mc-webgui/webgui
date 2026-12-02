@@ -120,6 +120,7 @@ public final class WebviewCommands {
                                                             return removed;
                                                         }))))
                                 .then(toastCommand())
+                                .then(land.webgui.server.WorldScreenCommands.build())
                                 .then(Commands.literal("reload")
                                         .executes(ctx -> {
                                             String msg = WebviewServerConfig.reload();
@@ -194,6 +195,7 @@ public final class WebviewCommands {
                                                     return removed;
                                                 }))))
                         .then(toastCommand())
+                                .then(land.webgui.server.WorldScreenCommands.build())
                         .then(Commands.literal("reload")
                                 .executes(ctx -> {
                                     String msg = WebviewServerConfig.reload();

@@ -310,6 +310,15 @@ public final class WebBrowser {
         }
     }
 
+    /**
+     * Chromium's number for this browser, as messages from its pages carry it; -1 until the
+     * page has been opened.
+     */
+    public int nativeId() {
+        WebView current = view;
+        return current != null ? current.nativeId() : -1;
+    }
+
     /** The view underneath, or null until the page has been opened. */
     public WebView view() {
         return view;

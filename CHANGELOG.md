@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.7.0 - 2026-12-03
+
+The mod and the Paper plugin.
+
+### Added
+- **Screens in the world.** A page can now hang in the world: on a wall, over a spawn, flat on a table. `/webgui screen here <id> <width> <height> <url>` puts one on the block face you look at, `/webgui screen add <id> <x> <y> <z> <facing> <width> <height> <url>` at a position; `remove`, `list`, `url`, `resolution`, `transparent` and `emit` manage them. Screens are saved with the world (`webgui-screens.json` in the world folder on the mod, `plugins/WebGUI/screens.json` on Paper) and every player with WebGUI sees them. Other mods and plugins use `putScreen`, `removeScreen`, `getScreen`, `screens` and `emitToScreen` on `WebviewApi` and `WebGUI`. ([#56](https://github.com/mc-webgui/webgui/issues/56))
+  - Players click a screen with the crosshair, from up to 16 blocks, with either mouse button; the click goes to the page and the game neither swings nor uses an item. Hover works too.
+  - A page knows it is on a screen from `window.webgui.screen` (`{ id, width, height }`). Its events reach the server with a `"screen"` field the client sets, so a page cannot speak for another screen. It may play sounds only while the player is within 16 blocks, and it cannot close GUIs, hide the HUD, show toasts, chat or run commands.
+  - What it costs is bounded on the client: only screens within 48 blocks get a page, nearest first, at most 4 at once, each a browser of its own; further away a screen is a dark panel. A page paints at 60 frames a second up close, 30 from 8 blocks, 15 from 24 and once a second while out of view, and its picture is uploaded only while the player can see it. Players set how many may run at once, or turn them off, under **Mods → WebGUI → Config**.
+  - A screen lights itself like a display and shows a grey back from behind.
+  - A page is loaded only when the player comes near, which can be long after they joined, so the client asks the server for a fresh signed address first and the token is never stale.
+
 ## 2.6.0 - 2026-12-02
 
 The mod only; the Paper plugin stays at 2.5.0, unchanged.

@@ -27,6 +27,7 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     private PaperAssets assets;
     private Placeholders placeholders;
     private EntityBindings bindings;
+    private WorldScreens screens;
 
     static WebGUIPaper instance() {
         return instance;
@@ -56,6 +57,8 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         }
         getServer().getPluginManager().registerEvents(clients, this);
         getServer().getPluginManager().registerEvents(new DeathScreens(this), this);
+        screens = new WorldScreens(this);
+        screens.load();
         bindings = new EntityBindings(this);
         getServer().getPluginManager().registerEvents(bindings, this);
         PluginCommand command = getCommand("webgui");
@@ -119,6 +122,11 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
             placeholders.answer(player, event.json());
             return;
         }
+        if (land.webgui.protocol.Screens.URL_REQUEST.equals(event.channel())) {
+            // The client asking for a screen's address again; not a page event of anyone's.
+            screens.answer(player, event.json());
+            return;
+        }
         getServer().getPluginManager().callEvent(new PageEventReceivedEvent(player, event.channel(), event.json()));
     }
 
@@ -167,5 +175,9 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
 
     EntityBindings bindings() {
         return bindings;
+    }
+
+    WorldScreens screens() {
+        return screens;
     }
 }

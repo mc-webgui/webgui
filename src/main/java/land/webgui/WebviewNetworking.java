@@ -402,6 +402,8 @@ public final class WebviewNetworking {
         sendDeathScreen(player, WebviewServerConfig.deathScreenUrl(), "");
         // Empty included, so clearing mainMenuUrl reaches a player who was given one.
         sendMainMenuUrl(player, WebviewServerConfig.mainMenuUrl());
+        // The screens in the world, from scratch: on join, and after a reload.
+        land.webgui.server.WorldScreenStore.sync(player);
     }
 
     public static void sendTrustedOrigins(ServerPlayer player, String origins) {
@@ -415,7 +417,8 @@ public final class WebviewNetworking {
         //? }
     }
 
-    private static String withPlayerToken(ServerPlayer player, String url) {
+    /** A page address as one player is sent it: placeholders filled in and their token added. */
+    public static String withPlayerToken(ServerPlayer player, String url) {
         url = land.webgui.server.WebviewPlaceholderApi.expandUrl(player, url);
         if (!WebviewServerConfig.enableTokens()) {
             return sanitizeUrl(url);
@@ -491,6 +494,8 @@ public final class WebviewNetworking {
         sendDeathScreen(player, WebviewServerConfig.deathScreenUrl(), "");
         // Empty included, so clearing mainMenuUrl reaches a player who was given one.
         sendMainMenuUrl(player, WebviewServerConfig.mainMenuUrl());
+        // The screens in the world, from scratch: on join, and after a reload.
+        land.webgui.server.WorldScreenStore.sync(player);
     }
 
     public static void sendTrustedOrigins(ServerPlayer player, String origins) {
@@ -547,7 +552,8 @@ public final class WebviewNetworking {
                 : ClientKind.ABSENT;
     }
 
-    private static String withPlayerToken(ServerPlayer player, String url) {
+    // A page address as one player is sent it: placeholders filled in and their token added.
+    public static String withPlayerToken(ServerPlayer player, String url) {
         url = land.webgui.server.WebviewPlaceholderApi.expandUrl(player, url);
         if (!WebviewServerConfig.enableTokens()) {
             return sanitizeUrl(url);

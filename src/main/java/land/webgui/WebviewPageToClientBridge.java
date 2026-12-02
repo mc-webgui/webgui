@@ -37,7 +37,13 @@ public final class WebviewPageToClientBridge {
             public boolean onQuery(CefBrowser browser, CefFrame frame, long queryId,
                                    String request, boolean persistent, CefQueryCallback callback) {
                 try {
-                    dispatch(frame, request, callback);
+                    String screen = browser != null
+                            ? land.webgui.screen.WorldScreens.screenOfNative(browser.getIdentifier()) : null;
+                    if (screen != null) {
+                        dispatchFromScreen(screen, request, callback);
+                    } else {
+                        dispatch(frame, request, callback);
+                    }
                 } catch (Throwable t) {
                     WebGUIMod.LOGGER.warn("[webgui page→game] handler error", t);
                     callback.failure(-1, t.getMessage() != null ? t.getMessage() : "error");
@@ -193,6 +199,58 @@ public final class WebviewPageToClientBridge {
         callback.success("{\"ok\":true}");
     }
 
+    /**
+     * A message from a page on a screen in the world.
+     *
+     * <p>Such a page is something the player walked past, not something they opened, so it
+     * gets far less than a page they are looking at: it may log, play a sound while the player
+     * stands near it, and send events to the server — marked with the screen they came from,
+     * so the server knows which of its screens was used. Closing screens, hiding the HUD,
+     * toasts, chat and commands all act on the player's own screen and are refused.
+     */
+    private static void dispatchFromScreen(String screen, String request, CefQueryCallback callback) {
+        JsonObject obj = tryParseObject(request);
+        if (obj == null) {
+            callback.success("{\"ok\":true}");
+            return;
+        }
+        String channel = obj.has("channel") && !obj.get("channel").isJsonNull()
+                ? obj.get("channel").getAsString() : "message";
+        Minecraft mc = Minecraft.getInstance();
+        switch (channel) {
+            case "log" -> {
+                String level = obj.has("level") ? obj.get("level").getAsString() : "info";
+                String msg   = obj.has("message") ? obj.get("message").getAsString() : request;
+                log(level, "[screen " + screen + "] " + msg);
+            }
+            case "sound" -> mc.execute(() -> {
+                if (land.webgui.screen.WorldScreens.distanceTo(screen) <= SCREEN_SOUND_RANGE) {
+                    WebSound.play(obj);
+                }
+            });
+            case "close", "toast", "vanilla", "chat", "command", "respawn" -> {
+                callback.failure(-7, "not available to a page on a screen in the world");
+                return;
+            }
+            default -> {
+                // Set here, whatever the page put there: the server must be able to trust it.
+                obj.addProperty("screen", screen);
+                String payload = obj.toString();
+                if (payload.length() > WebviewPayloads.MAX_EVENT_DATA_LENGTH) {
+                    callback.failure(-5, "payload too large");
+                    return;
+                }
+                if (mc.getConnection() != null) {
+                    mc.execute(() -> sendToServer(channel, payload));
+                }
+            }
+        }
+        callback.success("{\"ok\":true}");
+    }
+
+    /** How near a screen the player must be to hear the sounds its page plays. */
+    private static final double SCREEN_SOUND_RANGE = 16;
+
     private static JsonObject tryParseObject(String text) {
         try {
             JsonElement el = JsonParser.parseString(text);
@@ -202,7 +260,8 @@ public final class WebviewPageToClientBridge {
         }
     }
 
-    private static void sendToServer(String channel, String jsonPayload) {
+    /** A page event, to the server; call on the client thread. */
+    public static void sendToServer(String channel, String jsonPayload) {
         //? if fabric {
         //? if >=1.20.5 {
         if (ClientPlayNetworking.canSend(WebviewPayloads.WebviewPageEventC2SPayload.TYPE)) {

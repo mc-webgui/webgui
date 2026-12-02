@@ -119,6 +119,8 @@ final class Clients implements Listener {
         plugin.pages().deathScreen(player, config.deathScreenUrl(), "");
         // Empty included, so clearing mainMenuUrl reaches a player who was given one.
         plugin.pages().mainMenu(player, config.mainMenuUrl());
+        // The screens in the world, from scratch: on join, and after a reload.
+        plugin.screens().sync(player);
     }
 
     private void judge(Player player, Kind kind) {

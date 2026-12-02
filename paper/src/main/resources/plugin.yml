@@ -16,6 +16,7 @@ commands:
       /webgui toast <targets> <title> [description]
       /webgui bind entity <entities> <url> [cancel_interaction]
       /webgui unbind entity <entities>
+      /webgui screen here|add|remove|list|url|resolution|transparent|emit ...
       /webgui reload
       /webgui status [targets]
 
@@ -30,6 +31,7 @@ permissions:
       webgui.command.toast: true
       webgui.command.bind: true
       webgui.command.unbind: true
+      webgui.command.screen: true
       webgui.command.reload: true
       webgui.command.status: true
   webgui.command.gui:
@@ -49,6 +51,9 @@ permissions:
     default: op
   webgui.command.unbind:
     description: Remove entities' page bindings.
+    default: op
+  webgui.command.screen:
+    description: Place, change and remove pages on screens in the world.
     default: op
   webgui.command.reload:
     description: Re-read plugins/WebGUI/server.json.

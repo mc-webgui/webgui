@@ -27,7 +27,9 @@ public class WebGUISettingsScreen extends Screen {
 
     private static final int ROW_HEIGHT = 24;
     private static final int BUTTON_WIDTH = 220;
-    private static final int ROWS = 5;
+    private static final int ROWS = 6;
+    /** How many screens in the world may have a page at once; off, then a few steps up. */
+    private static final int[] SCREEN_STEPS = {0, 1, 2, 4, 8};
 
     private static final int[] SCROLL_STEPS = {1, 3, 5, 10, 15, 20, 25, 30, 40};
 
@@ -40,6 +42,7 @@ public class WebGUISettingsScreen extends Screen {
     private Button frameRateButton;
     private Button downloadsButton;
     private Button autoplayButton;
+    private Button screensButton;
     private Button devToolsButton;
 
     public WebGUISettingsScreen(Screen parent) {
@@ -73,7 +76,12 @@ public class WebGUISettingsScreen extends Screen {
             this.autoplayButton.setMessage(autoplayLabel());
         });
 
-        this.devToolsButton = row(left, top + ROW_HEIGHT * 4, devToolsLabel(), "devtools", b -> {
+        this.screensButton = row(left, top + ROW_HEIGHT * 4, screensLabel(), "screens", b -> {
+            WebGUIClientConfig.setScreenMaxActive(next(SCREEN_STEPS, WebGUIClientConfig.screenMaxActive()));
+            this.screensButton.setMessage(screensLabel());
+        });
+
+        this.devToolsButton = row(left, top + ROW_HEIGHT * 5, devToolsLabel(), "devtools", b -> {
             WebGUIClientConfig.setDevTools(!WebGUIClientConfig.devTools());
             this.devToolsButton.setMessage(devToolsLabel());
         });
@@ -136,6 +144,13 @@ public class WebGUISettingsScreen extends Screen {
 
     private Component autoplayLabel() {
         return value("autoplay", onOff(WebGUIClientConfig.allowPageAutoplay()));
+    }
+
+    private Component screensLabel() {
+        int active = WebGUIClientConfig.screenMaxActive();
+        return value("screens", active == 0
+                ? Component.translatable("options.off")
+                : Component.translatable("screen.webgui.settings.screens.value", active));
     }
 
     private Component devToolsLabel() {

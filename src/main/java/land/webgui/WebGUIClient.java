@@ -146,11 +146,13 @@ public final class WebGUIClient
         WebGUIClientConfig.load();
         WebGUIKeys.register();
         WebHudOverlay.register();
+        land.webgui.screen.WorldScreens.register();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             WebHudOverlay.tickCursor(client);
             WebGUIKeys.tick(client);
             WebviewClientBridge.tick(client);
+            land.webgui.screen.WorldScreens.tick(client);
         });
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> WebBrowser.shutdown());
@@ -183,6 +185,7 @@ public final class WebGUIClient
     private static void onLeaveWorld() {
         WebHudOverlay.reset();
         WebSession.dispose();
+        land.webgui.screen.WorldScreens.clear();
         WebGUIMainMenuUrl.setUrl("");
         WebGUITrustedOrigins.clear();
         WebGUIDeathScreen.clear();
@@ -242,6 +245,7 @@ public final class WebGUIClient
         WebGUIClientConfig.load();
         WebGUIKeys.register(modBus);
         WebHudOverlay.register();
+        land.webgui.screen.WorldScreens.register();
         // Puts a Config button on the mod's entry in NeoForge's own mod list. Looked up
         // rather than taken from the constructor, so the mod's entry point keeps the
         // signature it has.
@@ -285,6 +289,7 @@ public final class WebGUIClient
     private static void onLeaveWorld() {
         WebHudOverlay.reset();
         WebSession.dispose();
+        land.webgui.screen.WorldScreens.clear();
         WebGUIMainMenuUrl.setUrl("");
         WebGUITrustedOrigins.clear();
         WebGUIDeathScreen.clear();
@@ -357,6 +362,7 @@ public final class WebGUIClient
         WebHudOverlay.tickCursor(mc);
         WebGUIKeys.tick(mc);
         WebviewClientBridge.tick(mc);
+        land.webgui.screen.WorldScreens.tick(mc);
     }
 
     private static void handleOpenPayload(Minecraft client, int mode, String url) {
