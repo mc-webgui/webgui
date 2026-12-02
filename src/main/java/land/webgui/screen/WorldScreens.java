@@ -645,6 +645,10 @@ public final class WorldScreens {
                     if (screen.browser == browser) {
                         String url = browser.getURL();
                         browser.executeJavaScript(screen.bridge(), url != null ? url : "", 0);
+                        // Asked again on the next tick: the rate set as the browser opened may
+                        // have reached it before Chromium had made it, and been lost, leaving a
+                        // page out of view painting at full speed. By its first load it exists.
+                        screen.frameRate = -1;
                         return;
                     }
                 }
