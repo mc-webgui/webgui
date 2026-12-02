@@ -55,6 +55,14 @@ public final class WebGUIClientConfig {
      */
     private int screenMaxActive = 4;
 
+    /**
+     * How much the pages on screens in the world may draw: 0 low, 1 medium, 2 high, 3 full.
+     * Sets how many frames they may paint and pixels they may send to the GPU together, a
+     * second, and how sharp a distant one is drawn; full draws every page at its own size and
+     * rate, as it asks.
+     */
+    private int screenQuality = 1;
+
     private static WebGUIClientConfig instance = new WebGUIClientConfig();
 
     private WebGUIClientConfig() {}
@@ -177,6 +185,22 @@ public final class WebGUIClientConfig {
             return;
         }
         instance.screenMaxActive = wanted;
+        save();
+    }
+
+    public static final int SCREEN_QUALITY_FULL = 3;
+
+    /** Clamped to the four levels; see the field. */
+    public static int screenQuality() {
+        return Math.min(SCREEN_QUALITY_FULL, Math.max(0, instance.screenQuality));
+    }
+
+    public static void setScreenQuality(int value) {
+        int wanted = Math.min(SCREEN_QUALITY_FULL, Math.max(0, value));
+        if (instance.screenQuality == wanted) {
+            return;
+        }
+        instance.screenQuality = wanted;
         save();
     }
 }

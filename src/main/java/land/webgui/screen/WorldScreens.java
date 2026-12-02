@@ -36,11 +36,17 @@ import org.joml.Quaternionf;
  * <li>a screen that has a browser keeps it until the player is some way past that distance,
  *     so walking along the edge does not load the page over and over;</li>
  * <li>a page paints as often as it is worth: at the full rate close up, less further away, and
- *     once a second when the player cannot see it at all.</li>
+ *     once a second when the player cannot see it at all;</li>
+ * <li>and with as many pixels as it covers on the player's screen: a page far away is drawn
+ *     smaller, at the same layout, so it costs what it shows;</li>
+ * <li>all of them together paint no more frames, and send no more pixels to the GPU, than the
+ *     player's {@link WebGUIClientConfig#screenQuality} allows: past that, the furthest paint
+ *     slower.</li>
  * </ul>
  *
  * <p>A screen with no browser is still drawn — as a dark panel, so the world looks the same
- * whether or not this client is spending anything on it.
+ * whether or not this client is spending anything on it. A transparent one has no panel to
+ * show and is not drawn.
  *
  * <p>Clicking: the crosshair over a screen within {@link #REACH} blocks moves the page's mouse,
  * and either mouse button clicks it instead of swinging or using an item.
@@ -60,6 +66,29 @@ public final class WorldScreens {
     private static final long URL_ANSWER_MILLIS = 3_000;
     /** Further than this nothing is drawn at all, browser or not. */
     private static final double DRAW_DISTANCE = 160;
+
+    /**
+     * The scales a page is drawn at, each about half the pixels of the one before: few enough
+     * that a screen does not change texture size with every step the player takes.
+     */
+    private static final double[] SCALES = {1, 0.71, 0.5, 0.35, 0.25};
+    /** How long a screen has to want fewer pixels before it gets them; more it gets at once. */
+    private static final long SCALE_DOWN_MILLIS = 1000;
+    /** A page in view never paints slower than this, however tight the budget. */
+    private static final int MIN_VISIBLE_RATE = 5;
+    /**
+     * Per {@link WebGUIClientConfig#screenQuality}: what all pages in view together may do in a
+     * second, and how sharp a page is drawn, in texture pixels per pixel it covers on the
+     * player's screen.
+     *
+     * <p>Two budgets, because a page costs in two ways. Every frame it paints costs Chromium
+     * its scripts, layout and painting, a couple of milliseconds of a core for a busy page
+     * whatever its size; and every pixel it sends costs the game's render thread, about 1.5 ms
+     * a second for each million.
+     */
+    private static final int[] FRAME_BUDGETS = {60, 120, 300, Integer.MAX_VALUE};
+    private static final long[] PIXEL_BUDGETS = {10_000_000L, 25_000_000L, 60_000_000L, Long.MAX_VALUE};
+    private static final double[] SHARPNESS = {0.75, 1.0, 1.5, Double.POSITIVE_INFINITY};
 
     private static final com.google.gson.Gson GSON = new com.google.gson.Gson();
     private static final Map<String, Live> SCREENS = new LinkedHashMap<>();
@@ -233,16 +262,68 @@ public final class WorldScreens {
                 wanted = wanted.subList(0, maxActive);
             }
         }
+        long now = System.currentTimeMillis();
+        int quality = WebGUIClientConfig.screenQuality();
+        // Pixels on the player's screen per block, one block away.
+        double pixelsPerBlock = mc.getWindow().getHeight()
+                / (2 * Math.tan(Math.toRadians(mc.options.fov().get()) / 2));
         for (Live screen : here) {
             if (wanted.contains(screen)) {
                 screen.open();
-                screen.pace();
+                screen.rescale(pixelsPerBlock, SHARPNESS[quality], now);
+                screen.sampleCost(now);
             } else {
                 screen.close();
             }
         }
+        share(here, FRAME_BUDGETS[quality], PIXEL_BUDGETS[quality]);
+        for (Live screen : here) {
+            screen.pace();
+        }
         drawable = here;
         updateHover(mc, eye, look);
+    }
+
+    /**
+     * Shares the budget out among the pages in view, nearest first: each gets the rate its
+     * distance allows while the budget lasts, and those past it paint slower.
+     *
+     * <p>A page is charged what it actually did lately, not what it could: a board that
+     * changes once a second costs next to nothing and does not hold anyone else back. Only a
+     * page painting about as fast as it is allowed to might want more, and it is charged for
+     * all of that.
+     */
+    private static void share(List<Live> screens, int frameBudget, long pixelBudget) {
+        List<Live> shown = new ArrayList<>();
+        for (Live screen : screens) {
+            if (screen.browser != null && screen.visible) {
+                shown.add(screen);
+            }
+        }
+        shown.sort(Comparator.comparingDouble(s -> s.distance));
+        double framesLeft = frameBudget;
+        double pixelsLeft = pixelBudget;
+        for (Live screen : shown) {
+            int full = screen.distanceRate();
+            if (frameBudget == Integer.MAX_VALUE) {
+                screen.budgetRate = full;
+                continue;
+            }
+            double frame = screen.drawnPixels();
+            boolean busy = screen.frameRate <= 0 || screen.paintRate >= 0.6 * screen.frameRate;
+            double wantsFrames = busy ? full : screen.paintRate;
+            double wantsPixels = busy ? full * frame : screen.pixelRate;
+            int rate;
+            if (wantsFrames <= framesLeft && wantsPixels <= pixelsLeft) {
+                rate = full;
+            } else {
+                double affordable = Math.min(Math.max(0, framesLeft), Math.max(0, pixelsLeft) / frame);
+                rate = (int) Math.max(MIN_VISIBLE_RATE, Math.min(full, Math.floor(affordable)));
+            }
+            screen.budgetRate = rate;
+            framesLeft -= Math.min(wantsFrames, rate);
+            pixelsLeft -= Math.min(wantsPixels, rate * frame);
+        }
     }
 
     /**
@@ -268,7 +349,7 @@ public final class WorldScreens {
             previous.browser.sendMouseMove(-1, -1);
         }
         if (hit != null && hovered.browser != null && (hit.x != hoverX || hit.y != hoverY || previous != hovered)) {
-            hovered.browser.sendMouseMove(hit.x, hit.y);
+            hovered.browser.sendMouseMove(hovered.viewX(hit.x), hovered.viewY(hit.y));
         }
         hoverX = hit != null ? hit.x : -1;
         hoverY = hit != null ? hit.y : -1;
@@ -328,9 +409,11 @@ public final class WorldScreens {
         }
         lastClickAt = now;
         WebBrowser browser = hit.screen.browser;
-        browser.sendMouseMove(hit.x, hit.y);
-        browser.sendMousePress(hit.x, hit.y, 0);
-        browser.sendMouseRelease(hit.x, hit.y, 0);
+        int x = hit.screen.viewX(hit.x);
+        int y = hit.screen.viewY(hit.y);
+        browser.sendMouseMove(x, y);
+        browser.sendMousePress(x, y, 0);
+        browser.sendMouseRelease(x, y, 0);
         return true;
     }
 
@@ -425,6 +508,19 @@ public final class WorldScreens {
         private int pageHeight;
         private int frameRate = -1;
         private Object lastTexture;
+        /** What the page is drawn at, of its layout size; see {@link WebBrowser#setRenderScale}. */
+        private double scale = 1;
+        private boolean scaled;
+        private double scaleWanted = 1;
+        private long scaleWantedSince;
+        /** Pixels a second the page has been sending to the GPU lately, and frames it painted. */
+        private double pixelRate;
+        private double paintRate;
+        private long pixelsMark = -1;
+        private long paintsMark;
+        private long pixelsMarkAt;
+        /** The rate the budget leaves this page; see {@link #share}. */
+        private int budgetRate = Integer.MAX_VALUE;
 
         /** What the page is, apart from the token in its address; see {@link Screens#put}. */
         final String page;
@@ -461,11 +557,16 @@ public final class WorldScreens {
 
             int w = Math.min(Screens.MAX_PAGE_PIXELS, Math.max(1, (int) Math.round(spec.width() * spec.resolution())));
             int h = Math.min(Screens.MAX_PAGE_PIXELS, Math.max(1, (int) Math.round(spec.height() * spec.resolution())));
-            if (browser != null && (w != pageWidth || h != pageHeight)) {
-                browser.resize(w, h);
-            }
+            boolean resized = w != pageWidth || h != pageHeight;
             pageWidth = w;
             pageHeight = h;
+            if (browser != null && resized) {
+                if (scaled) {
+                    browser.setRenderScale(w, h, scale);
+                } else {
+                    browser.resize(w, h);
+                }
+            }
         }
 
         /** Distance to the nearest point of the panel, and whether it is in front of the player. */
@@ -482,9 +583,10 @@ public final class WorldScreens {
             double eu = up - clampedUp;
             distance = Math.sqrt(ea * ea + eu * eu + out * out);
 
-            // In view: the player is on its face side, and the panel's bounding sphere is
-            // inside the cone the camera sees.
-            if (out <= 0) {
+            // In view: the player is on its face side, or either side of a transparent page,
+            // which shows from behind too, and the panel's bounding sphere is inside the cone
+            // the camera sees.
+            if (out <= 0 && !spec.transparent()) {
                 visible = false;
                 return;
             }
@@ -500,6 +602,11 @@ public final class WorldScreens {
             double cos = (toX * look.x + toY * look.y + toZ * look.z) / toLength;
             double angle = Math.acos(Math.max(-1, Math.min(1, cos)));
             visible = angle <= viewCone + Math.asin(Math.min(1, radius / toLength));
+        }
+
+        /** Whether the page has a transparent background, and so no casing around it. */
+        boolean transparent() {
+            return spec.transparent();
         }
 
         Hit intersect(Vec3 eye, Vec3 look) {
@@ -549,6 +656,17 @@ public final class WorldScreens {
             OWNERS.put(browser, spec.id());
             frameRate = -1;
             lastTexture = null;
+            resetCost();
+        }
+
+        private void resetCost() {
+            scale = 1;
+            scaled = false;
+            scaleWanted = 1;
+            pixelRate = 0;
+            paintRate = 0;
+            pixelsMark = -1;
+            budgetRate = Integer.MAX_VALUE;
         }
 
         void freshUrl(String url) {
@@ -557,22 +675,107 @@ public final class WorldScreens {
             askedAt = 0;
         }
 
-        /** How often the page paints: what the player could tell apart, and no more. */
+        /** The rate the player could tell apart at this distance, budget aside. */
+        int distanceRate() {
+            int full = WebGUIClientConfig.browserFrameRate() > 0 ? WebGUIClientConfig.browserFrameRate() : 60;
+            if (distance < 8) {
+                return Math.min(full, 60);
+            }
+            if (distance < 24) {
+                return Math.min(full, 30);
+            }
+            return Math.min(full, 15);
+        }
+
+        /** Pixels in one whole frame of the page as it is drawn now. */
+        double drawnPixels() {
+            return Math.max(1, pageWidth * scale) * Math.max(1, pageHeight * scale);
+        }
+
+        /**
+         * Draws the page with about as many pixels as it covers on the player's screen.
+         *
+         * <p>Only while it is in view: out of view it shows nothing, and coming back into view
+         * it should not start blurred. More pixels are given at once, fewer only once they have
+         * been enough for a second, so walking about does not resize it back and forth.
+         */
+        void rescale(double pixelsPerBlock, double sharpness, long now) {
+            if (browser == null || !visible) {
+                return;
+            }
+            double target = 1;
+            if (!Double.isInfinite(sharpness)) {
+                double covered = 2 * halfHeight / Math.max(0.5, distance) * pixelsPerBlock;
+                double needed = covered * sharpness / pageHeight;
+                for (double step : SCALES) {
+                    if (step >= needed) {
+                        target = step;
+                    }
+                }
+            }
+            if (target > scale) {
+                applyScale(target);
+            } else if (target < scale) {
+                if (target != scaleWanted) {
+                    scaleWanted = target;
+                    scaleWantedSince = now;
+                } else if (now - scaleWantedSince >= SCALE_DOWN_MILLIS) {
+                    applyScale(target);
+                }
+            } else {
+                scaleWanted = scale;
+            }
+        }
+
+        private void applyScale(double value) {
+            scale = value;
+            scaleWanted = value;
+            scaled = true;
+            browser.setRenderScale(pageWidth, pageHeight, value);
+        }
+
+        /** Keeps {@link #pixelRate} and {@link #paintRate} current. */
+        void sampleCost(long now) {
+            if (browser == null) {
+                return;
+            }
+            long pixels = browser.uploadedPixels();
+            long paints = browser.paints();
+            if (pixelsMark < 0) {
+                pixelsMark = pixels;
+                paintsMark = paints;
+                pixelsMarkAt = now;
+                return;
+            }
+            long elapsed = now - pixelsMarkAt;
+            if (elapsed >= 500) {
+                // A new texture or view counts from zero again; that half second counts as none.
+                pixelRate = pixelRate * 0.5 + Math.max(0, pixels - pixelsMark) * 500.0 / elapsed;
+                paintRate = paintRate * 0.5 + Math.max(0, paints - paintsMark) * 500.0 / elapsed;
+                pixelsMark = pixels;
+                paintsMark = paints;
+                pixelsMarkAt = now;
+            }
+        }
+
+        /**
+         * A position on the page, in its layout pixels, as the browser drawing it takes one: in
+         * the pixels it draws, which the emulated layout then scales back up.
+         */
+        int viewX(int x) {
+            return (int) Math.floor(x * scale);
+        }
+
+        int viewY(int y) {
+            return (int) Math.floor(y * scale);
+        }
+
+        /** How often the page paints: what the player could tell apart, and the budget allows. */
         void pace() {
             if (browser == null || browser.view() == null) {
                 return;
             }
-            int full = WebGUIClientConfig.browserFrameRate() > 0 ? WebGUIClientConfig.browserFrameRate() : 60;
-            int wanted;
-            if (!visible) {
-                wanted = 1;
-            } else if (distance < 8) {
-                wanted = Math.min(full, 60);
-            } else if (distance < 24) {
-                wanted = Math.min(full, 30);
-            } else {
-                wanted = Math.min(full, 15);
-            }
+            int wanted = visible ? Math.min(distanceRate(), budgetRate) : 1;
             if (wanted != frameRate) {
                 frameRate = wanted;
                 browser.setWindowlessFrameRate(wanted);
@@ -618,6 +821,7 @@ public final class WorldScreens {
             }
             lastTexture = null;
             frameRate = -1;
+            resetCost();
             if (hovered == this) {
                 hovered = null;
             }

@@ -7,6 +7,10 @@ import land.webgui.compat.Mc;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 //? if >1.21.10 {
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -39,9 +43,14 @@ import net.minecraft.resources.ResourceLocation;
  * </ul>
  *
  * <p>Seen from behind, a screen is a dark panel rather than a mirrored page or nothing at
- * all: something a player can walk around and still read as an object.
+ * all: something a player can walk around and still read as an object. A screen with a
+ * transparent page has no casing to show: it is only what the page draws, so from behind it
+ * shows the page again, the right way round, and while it has nothing to show it is not there.
  */
 public final class WorldScreenRenderer {
+
+    /** The screens to draw this frame, in the order to draw them; kept to spare the garbage. */
+    private static final List<WorldScreens.Live> SORTED = new ArrayList<>();
 
     /** Sky and block light both at their brightest. */
     private static final int FULL_BRIGHT = 0xF000F0;
@@ -129,7 +138,13 @@ public final class WorldScreenRenderer {
             return;
         }
         Vec3 camera = Mc.cameraPosition(mc);
-        for (WorldScreens.Live screen : WorldScreens.drawable()) {
+        // Furthest first: a page with a transparent background blends over whatever was drawn
+        // before it, so a screen behind it has to be there already.
+        SORTED.clear();
+        SORTED.addAll(WorldScreens.drawable());
+        SORTED.sort(Comparator.comparingDouble(
+                (WorldScreens.Live s) -> -camera.distanceToSqr(s.cx, s.cy, s.cz)));
+        for (WorldScreens.Live screen : SORTED) {
             double dx = screen.cx - camera.x;
             double dy = screen.cy - camera.y;
             double dz = screen.cz - camera.z;
@@ -141,11 +156,11 @@ public final class WorldScreenRenderer {
             // matrix on others, and nothing here is lit, so the normals it would also turn
             // do not matter.
             poses.last().pose().rotate(screen.rotation);
-            if (front) {
+            if (front || screen.transparent()) {
                 var texture = screen.textureForFrame();
                 if (texture != null) {
-                    sink.quad(poses, page(texture), screen.halfWidth, screen.halfHeight, 0xFFFFFFFF, false);
-                } else {
+                    sink.quad(poses, page(texture), screen.halfWidth, screen.halfHeight, 0xFFFFFFFF, !front);
+                } else if (!screen.transparent()) {
                     sink.quad(poses, panel(), screen.halfWidth, screen.halfHeight, PANEL_COLOR, false);
                 }
             } else {
