@@ -4,9 +4,11 @@
   "package": "land.webgui.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BossBarHideMixin",
     "BossHealthOverlayAccessor",
     "HudAccessor",
-    "MouseMixin"
+    "MouseMixin",
+    "VanillaHudMixin"
   ],
   "injectors": {
     "defaultRequire": 1

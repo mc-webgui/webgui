@@ -112,6 +112,13 @@ public final class WebviewScriptInject {
                         volume: o.volume, pitch: o.pitch });
                     };
                   }
+                  if (typeof window.webgui.hideVanilla !== 'function') {
+                    // Vanilla HUD elements this page draws itself, hidden while it is on screen.
+                    window.webgui.hideVanilla = function (elements) {
+                      window.webgui.postToGame({ channel: 'vanilla', hud: !!window.webgui.isHud,
+                        hide: Array.isArray(elements) ? elements.map(String) : [] });
+                    };
+                  }
                   if (typeof window.webgui.sendChat !== 'function') {
                     // Says something in chat as the player; trusted origins only.
                     window.webgui.sendChat = function (message) {

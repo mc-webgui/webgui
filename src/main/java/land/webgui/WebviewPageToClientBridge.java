@@ -86,6 +86,13 @@ public final class WebviewPageToClientBridge {
                 final JsonObject spec = obj;
                 Minecraft.getInstance().execute(() -> WebSound.play(spec));
             }
+            // The vanilla HUD elements this page draws for itself. Only ever hides parts of
+            // the player's own screen, and only while this page is on it; see WebVanillaHud.
+            case "vanilla" -> {
+                boolean hud = obj.has("hud") && obj.get("hud").isJsonPrimitive() && obj.get("hud").getAsBoolean();
+                var names = obj.has("hide") && obj.get("hide").isJsonArray() ? obj.getAsJsonArray("hide") : null;
+                Minecraft.getInstance().execute(() -> WebVanillaHud.set(hud, names));
+            }
             // Spoken as the player, so only from where commands are allowed from too.
             case "chat" -> {
                 if (frame == null || !frame.isMain() || !WebGUITrustedOrigins.isTrusted(frame.getURL())) {
