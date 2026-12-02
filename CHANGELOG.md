@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0 - 2026-12-02
+
+The mod only; the Paper plugin stays at 2.5.0, unchanged.
+
+### Added
+- **Game sounds, for pages.** `window.webgui.playSound('minecraft:ui.button.click', { volume, pitch })` plays one of the game's sounds the way the game plays its own menu sounds: not positional, and under the player's Master volume, which an `<audio>` element ignores. No sound files to ship, and any sound the game knows works, including those a server resource pack adds. Volume is 0–1 and pitch 0.5–2, both 1 by default; the game's own buttons click at volume 0.25. An unknown id is ignored, and a page may play twenty a second; the rest are dropped. It never reaches the server. ([#46](https://github.com/mc-webgui/webgui/issues/46))
+
 ## 2.5.0 - 2026-12-01
 
 The Paper plugin only; the mod stays at 2.3.1, unchanged. With this the plugin does everything the mod's server side does.

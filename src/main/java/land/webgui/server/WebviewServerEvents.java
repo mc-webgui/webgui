@@ -17,7 +17,7 @@ public final class WebviewServerEvents {
      * Fired on the server thread when a page sends a message via
      * {@code window.webgui.postToGame({ channel: "myEvent", ... })}.
      *
-     * Built-in channels ("log", "close") are handled client-side and never reach this event.
+     * Built-in channels ("log", "close", "toast", "sound", "respawn", "command", "chat") are handled client-side and never reach this event.
      */
     public static final Event<PageEventHandler> PAGE_EVENT = EventFactory.createArrayBacked(
             PageEventHandler.class,
