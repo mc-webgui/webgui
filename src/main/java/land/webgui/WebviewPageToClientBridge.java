@@ -24,6 +24,7 @@ import org.cef.callback.CefQueryCallback;
 import org.cef.handler.CefMessageRouterHandlerAdapter;
 
 // Built-in channels: "close" — closes active GUI/HUD; "log" — logs to console;
+// "toast" and "sound" — a toast or a game sound, both rate limited;
 // "command" — runs a command as the player, only from a trusted origin (see WebGUITrustedOrigins).
 // Other channels are forwarded to the server as page events.
 public final class WebviewPageToClientBridge {
@@ -78,6 +79,19 @@ public final class WebviewPageToClientBridge {
             case "toast" -> {
                 final JsonObject spec = obj;
                 Minecraft.getInstance().execute(() -> WebToast.show(spec, true));
+            }
+            // Played by the game under the player's own volume settings; never reaches the
+            // server. Rate limited in WebSound.
+            case "sound" -> {
+                final JsonObject spec = obj;
+                Minecraft.getInstance().execute(() -> WebSound.play(spec));
+            }
+            // The vanilla HUD elements this page draws for itself. Only ever hides parts of
+            // the player's own screen, and only while this page is on it; see WebVanillaHud.
+            case "vanilla" -> {
+                boolean hud = obj.has("hud") && obj.get("hud").isJsonPrimitive() && obj.get("hud").getAsBoolean();
+                var names = obj.has("hide") && obj.get("hide").isJsonArray() ? obj.getAsJsonArray("hide") : null;
+                Minecraft.getInstance().execute(() -> WebVanillaHud.set(hud, names));
             }
             // Spoken as the player, so only from where commands are allowed from too.
             case "chat" -> {

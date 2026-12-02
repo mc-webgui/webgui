@@ -31,9 +31,13 @@ public final class WebviewPageLoadHooks {
                 // lose the bridge.
                 injectBridgeScript(active);
 
+                // A new document starts with every vanilla element shown; it hides what it
+                // draws itself once its scripts run.
                 if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY) {
+                    WebVanillaHud.clearHud();
                     WebHudOverlay.onHudBrowserLoadStart(active);
                 } else if (WebSession.mode() == WebSession.Mode.GUI_SCREEN) {
+                    WebVanillaHud.clearGui();
                     WebViewScreen.onGuiBrowserLoadStart(active);
                 }
             }

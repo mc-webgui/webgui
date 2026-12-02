@@ -41,6 +41,12 @@ public final class WebSession {
     }
 
     private static void closeActiveBrowser() {
+        // Whatever the closing page hid comes back with it.
+        if (mode == Mode.GUI_SCREEN) {
+            WebVanillaHud.clearGui();
+        } else if (mode == Mode.HUD_OVERLAY) {
+            WebVanillaHud.clearHud();
+        }
         if (browser != null) {
             browser.close();
             browser = null;
@@ -49,6 +55,7 @@ public final class WebSession {
 
     private static void closeSuspendedHudBrowser() {
         if (suspendedHudBrowser != null) {
+            WebVanillaHud.clearHud();
             suspendedHudBrowser.close();
             suspendedHudBrowser = null;
         }

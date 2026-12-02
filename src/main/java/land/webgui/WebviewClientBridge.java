@@ -2,12 +2,15 @@ package land.webgui;
 
 import land.webgui.browser.WebBrowser;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
 public final class WebviewClientBridge {
-    private static final Gson GSON = new Gson();
+    // With nulls: an empty armor slot, or no title on screen, reaches the page as null
+    // rather than as a missing field.
+    private static final Gson GSON = new GsonBuilder().serializeNulls().create();
     private static String lastSentJson;
     private static String pendingEntityContextJson;
 
@@ -122,6 +125,8 @@ public final class WebviewClientBridge {
         // Fabric side of this method.
         o.addProperty("fov", fov(client));
         o.add("lookingAt", buildLookingAt(client, player));
+        WebviewClientState.addPlayer(o, player);
+        WebviewClientState.addWorld(o, client, player);
         JsonObject server = buildServerInfo(client);
         if (server != null) o.add("server", server);
         return o;
