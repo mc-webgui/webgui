@@ -87,6 +87,7 @@ final class Clients implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         greeted.remove(event.getPlayer().getUniqueId());
         plugin.limiter().forget(event.getPlayer().getUniqueId());
+        plugin.pages().forgetMainMenu(event.getPlayer().getUniqueId());
     }
 
     /** Hello, then the config, then the auto HUD: what a mod server sends a client with WebGUI. */

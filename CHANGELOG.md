@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+The mod and the Paper plugin.
+
+### Fixed
+- **The main menu page now carries the player's signed token.** Every other page WebGUI opens has one, but the page the main-menu key opens (`mainMenuUrl`, or one set with `sendMainMenuUrl`) went out without it, so its backend could not tell who was looking. It now gets the token like any other page, and since the client opens it whenever the key is pressed, long after the server sent it, the server sends it again, freshly signed, halfway through `tokenTtlSeconds` while the player is online. An open main menu stays as it is when that happens.
+
 ## 2.7.0 - 2026-12-03
 
 The mod and the Paper plugin.
