@@ -15,6 +15,7 @@ public final class WebviewJoinHud {
 
     //? if fabric {
     public static void register() {
+        land.webgui.server.MainMenuRenewal.register();
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> {
                     ServerPlayer player = handler.player;
@@ -50,14 +51,18 @@ public final class WebviewJoinHud {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             if (handler.player != null) {
                 land.webgui.server.WebviewRateLimiter.forget(handler.player.getUUID());
+                land.webgui.server.MainMenuRenewal.forget(handler.player.getUUID());
             }
         });
     }
     //? } else {
     /*public static void register() {
+        land.webgui.server.MainMenuRenewal.register();
         NeoForge.EVENT_BUS.addListener(WebviewJoinHud::onPlayerJoin);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) ->
-                land.webgui.server.WebviewRateLimiter.forget(event.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            land.webgui.server.WebviewRateLimiter.forget(event.getEntity().getUUID());
+            land.webgui.server.MainMenuRenewal.forget(event.getEntity().getUUID());
+        });
     }
 
     private static void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {

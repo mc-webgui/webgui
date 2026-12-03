@@ -255,12 +255,19 @@ public final class WebviewNetworking {
         //? }
     }
 
+    /**
+     * The page the main-menu key opens, with the player's token like any other page. The client
+     * opens it whenever the key is pressed, long after this, so {@link
+     * land.webgui.server.MainMenuRenewal} sends it again, freshly signed, before the token runs out.
+     */
     public static void sendMainMenuUrl(ServerPlayer player, String url) {
+        String u = land.webgui.server.MainMenuRenewal.sent(player, url);
+        String signed = u.isEmpty() ? "" : withPlayerToken(player, u);
         //? if >=1.20.5 {
-        ServerPlayNetworking.send(player, new WebviewPayloads.WebUIMainMenuPayload(sanitizeUrl(url)));
+        ServerPlayNetworking.send(player, new WebviewPayloads.WebUIMainMenuPayload(signed));
         //? } else {
         /*FriendlyByteBuf buf = PacketByteBufs.create();
-        buf.writeUtf(sanitizeUrl(url), MAX_URL_LENGTH);
+        buf.writeUtf(signed, MAX_URL_LENGTH);
         ServerPlayNetworking.send(player, WebviewPayloads.MAIN_MENU_CHANNEL, buf);*/
         //? }
     }
@@ -464,8 +471,11 @@ public final class WebviewNetworking {
         PacketDistributor.sendToPlayer(player, new WebviewPayloads.WebviewEmitS2CPayload(name, data));
     }
 
+    // With the player's token like any other page; MainMenuRenewal signs it again before it runs out.
     public static void sendMainMenuUrl(ServerPlayer player, String url) {
-        PacketDistributor.sendToPlayer(player, new WebviewPayloads.WebUIMainMenuPayload(sanitizeUrl(url)));
+        String u = land.webgui.server.MainMenuRenewal.sent(player, url);
+        String signed = u.isEmpty() ? "" : withPlayerToken(player, u);
+        PacketDistributor.sendToPlayer(player, new WebviewPayloads.WebUIMainMenuPayload(signed));
     }
 
     public static void sendDeathScreen(ServerPlayer player, String url, String infoJson) {

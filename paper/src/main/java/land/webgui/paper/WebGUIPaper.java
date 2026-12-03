@@ -67,6 +67,8 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
             command.setExecutor(commands);
             command.setTabCompleter(commands);
         }
+        // Once a second: a main-menu token is renewed half its lifetime after it was signed.
+        Bukkit.getScheduler().runTaskTimer(this, pages::renewMainMenus, 20, 20);
         instance = this;
         getLogger().info("WebGUI " + version() + " for Paper, protocol " + Protocol.VERSION);
         updates.checkAsync();

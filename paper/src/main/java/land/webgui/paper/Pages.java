@@ -1,10 +1,13 @@
 package land.webgui.paper;
 
 import java.time.Instant;
+import java.util.UUID;
+import land.webgui.protocol.MainMenuUrls;
 import land.webgui.protocol.Payloads;
 import land.webgui.protocol.Protocol;
 import land.webgui.protocol.SignedToken;
 import land.webgui.protocol.UrlBuilder;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -21,6 +24,8 @@ final class Pages {
     private final Plugin plugin;
     private final PaperConfig config;
     private final Placeholders placeholders;
+    /** The main-menu page each player was given, to renew its token. */
+    private final MainMenuUrls mainMenus = new MainMenuUrls();
 
     Pages(Plugin plugin, PaperConfig config, Placeholders placeholders) {
         this.plugin = plugin;
@@ -55,9 +60,42 @@ final class Pages {
         return send(player, Protocol.Channel.EMIT_TO_PAGE, new Payloads.EmitToPage(eventName, json).encode());
     }
 
-    /** The page the main-menu key opens. Carries no token: it is opened later, when the token may have expired. */
+    /**
+     * The page the main-menu key opens, with the player's token like any other page. The client
+     * opens it whenever the key is pressed, long after this, so {@link #renewMainMenus()} sends it
+     * again, freshly signed, before the token runs out.
+     */
     boolean mainMenu(Player player, String url) {
-        return send(player, Protocol.Channel.MAIN_MENU, new Payloads.MainMenu(url == null ? "" : url.trim()).encode());
+        String u = url == null ? "" : url.trim();
+        mainMenus.sent(player.getUniqueId(), u, Instant.now().getEpochSecond());
+        String signed = u.isEmpty() ? "" : withToken(player, u);
+        return send(player, Protocol.Channel.MAIN_MENU, new Payloads.MainMenu(signed).encode());
+    }
+
+    /** Sends each online player whose main-menu token is half spent the same page, signed again. */
+    void renewMainMenus() {
+        if (!config.enableTokens()) {
+            return;
+        }
+        mainMenus.due(Instant.now().getEpochSecond(), config.tokenTtlSeconds()).forEach((id, url) -> {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null || !player.isOnline()) {
+                mainMenus.forget(id);
+                return;
+            }
+            try {
+                mainMenu(player, url);
+            } catch (IllegalArgumentException tooLong) {
+                // Said once, not every second: the page is not renewed again until it is set anew.
+                mainMenus.forget(id);
+                plugin.getLogger().warning("Main menu for " + player.getName() + " not renewed: " + tooLong.getMessage());
+            }
+        });
+    }
+
+    /** Forgets the main menu of a player who left. */
+    void forgetMainMenu(UUID player) {
+        mainMenus.forget(player);
     }
 
     boolean trustedOrigins(Player player, Iterable<String> origins) {
