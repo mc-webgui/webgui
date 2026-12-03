@@ -26,6 +26,7 @@ import org.bukkit.util.Vector;
  * url &lt;id&gt; &lt;url&gt;
  * resolution &lt;id&gt; &lt;pixels per block&gt;
  * transparent &lt;id&gt; &lt;true|false&gt;
+ * interactive &lt;id&gt; &lt;true|false&gt;
  * emit &lt;id&gt; &lt;event&gt; [json]
  * </pre>
  *
@@ -37,7 +38,7 @@ final class ScreenCommands {
     private static final double PLACE_REACH = 24;
     private static final double FACE_GAP = 0.02;
     private static final List<String> ACTIONS =
-            List.of("here", "add", "remove", "list", "url", "resolution", "transparent", "emit");
+            List.of("here", "add", "remove", "list", "url", "resolution", "transparent", "interactive", "emit");
     private static final List<String> FACINGS = List.of("north", "south", "east", "west", "up", "down");
 
     private final WebGUIPaper plugin;
@@ -69,13 +70,18 @@ final class ScreenCommands {
                     need(a, 3, "resolution <id> <" + Screens.MIN_RESOLUTION + "-" + Screens.MAX_RESOLUTION + ">");
                     int px = Integer.parseInt(a[2]);
                     change(sender, a[1], s -> new Screens.Screen(s.id(), s.world(), s.x(), s.y(), s.z(), s.yaw(),
-                            s.pitch(), s.width(), s.height(), s.url(), px, s.transparent()));
+                            s.pitch(), s.width(), s.height(), s.url(), px, s.transparent(), s.interactive()));
                 }
                 case "transparent" -> {
                     need(a, 3, "transparent <id> <true|false>");
                     boolean on = Boolean.parseBoolean(a[2]);
                     change(sender, a[1], s -> new Screens.Screen(s.id(), s.world(), s.x(), s.y(), s.z(), s.yaw(),
-                            s.pitch(), s.width(), s.height(), s.url(), s.resolution(), on));
+                            s.pitch(), s.width(), s.height(), s.url(), s.resolution(), on, s.interactive()));
+                }
+                case "interactive" -> {
+                    need(a, 3, "interactive <id> <true|false>");
+                    boolean on = Boolean.parseBoolean(a[2]);
+                    change(sender, a[1], s -> s.withInteractive(on));
                 }
                 case "emit" -> {
                     need(a, 3, "emit <id> <event> [json]");
@@ -157,7 +163,8 @@ final class ScreenCommands {
         Screens.Screen screen = new Screens.Screen(id, at.getWorld().getKey().toString(),
                 round(at.getX()), round(at.getY()), round(at.getZ()), yaw, pitch, width, height, url,
                 previous != null ? previous.resolution() : Screens.DEFAULT_RESOLUTION,
-                previous != null && previous.transparent());
+                previous != null && previous.transparent(),
+                previous == null || previous.interactive());
         plugin.screens().put(screen);
         ok(sender, "screen " + id + (previous != null ? " replaced" : " placed") + " at "
                 + screen.x() + " " + screen.y() + " " + screen.z());
@@ -195,7 +202,7 @@ final class ScreenCommands {
             return Commands.filter(ACTIONS, a[0]);
         }
         String action = a[0].toLowerCase(Locale.ROOT);
-        if (a.length == 2 && List.of("remove", "url", "resolution", "transparent", "emit").contains(action)) {
+        if (a.length == 2 && List.of("remove", "url", "resolution", "transparent", "interactive", "emit").contains(action)) {
             return Commands.filter(plugin.screens().all().stream().map(Screens.Screen::id).toList(), a[1]);
         }
         if (action.equals("add") && a.length >= 3 && a.length <= 5) {
@@ -204,7 +211,7 @@ final class ScreenCommands {
         if (action.equals("add") && a.length == 6) {
             return Commands.filter(FACINGS, a[5]);
         }
-        if (action.equals("transparent") && a.length == 3) {
+        if ((action.equals("transparent") || action.equals("interactive")) && a.length == 3) {
             return Commands.filter(List.of("true", "false"), a[2]);
         }
         boolean urlArg = (action.equals("here") && a.length == 5) || (action.equals("add") && a.length == 9)

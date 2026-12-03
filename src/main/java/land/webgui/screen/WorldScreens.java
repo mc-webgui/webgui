@@ -49,7 +49,9 @@ import org.joml.Quaternionf;
  * show and is not drawn.
  *
  * <p>Clicking: the crosshair over a screen within {@link #REACH} blocks moves the page's mouse,
- * and either mouse button clicks it instead of swinging or using an item.
+ * and either mouse button clicks it instead of swinging or using an item. A screen that is not
+ * {@linkplain Screens.Screen#interactive() interactive} is left out of that: the crosshair goes
+ * through it to the world, and its page hears nothing of the mouse.
  */
 public final class WorldScreens {
 
@@ -197,7 +199,8 @@ public final class WorldScreens {
                     o.get("width").getAsDouble(), o.get("height").getAsDouble(),
                     string(o, "url"),
                     o.has("resolution") ? o.get("resolution").getAsInt() : Screens.DEFAULT_RESOLUTION,
-                    o.has("transparent") && o.get("transparent").getAsBoolean());
+                    o.has("transparent") && o.get("transparent").getAsBoolean(),
+                    !o.has("interactive") || o.get("interactive").getAsBoolean());
         } catch (RuntimeException e) {
             WebGUIMod.LOGGER.debug("webgui screens: bad screen: {}", e.toString());
             return null;
@@ -358,11 +361,15 @@ public final class WorldScreens {
     private record Hit(Live screen, int x, int y, double distance) {
     }
 
-    /** The screen under the crosshair, if one is close enough and nothing stands in front of it. */
+    /**
+     * The screen under the crosshair, if one is close enough and nothing stands in front of it.
+     * A screen that is not interactive is not there as far as the crosshair is concerned: it is
+     * never picked, and it does not hide one behind it.
+     */
     private static Hit pick(Minecraft mc, Vec3 eye, Vec3 look) {
         Hit best = null;
         for (Live screen : drawable) {
-            if (screen.browser == null || screen.distance > REACH) {
+            if (screen.browser == null || screen.distance > REACH || !screen.spec.interactive()) {
                 continue;
             }
             Hit hit = screen.intersect(eye, look);

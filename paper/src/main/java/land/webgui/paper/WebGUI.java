@@ -116,6 +116,10 @@ public final class WebGUI {
      * field holding the screen's id, set by the client: a page cannot pretend to be on another
      * screen.
      *
+     * <p>A screen takes the crosshair and the player's clicks within reach; one made
+     * {@link land.webgui.protocol.Screens.Screen#withInteractive withInteractive(false)} lets them
+     * through to the world, for a banner or a sign that only shows something.
+     *
      * @throws IllegalStateException when there are already {@link land.webgui.protocol.Screens#MAX_SCREENS}
      */
     public static void putScreen(land.webgui.protocol.Screens.Screen screen) {

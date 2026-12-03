@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.0 - 2026-12-04
+
+The mod and the Paper plugin.
+
+### Added
+- **Screens that let clicks through.** A screen can now be made decorative, for an ad, a banner or a sign in the sky: `/webgui screen interactive <id> false` makes the crosshair pass through it as if it were not there. Its page gets no mouse movement and no clicks, and the player's attack, block breaking and item use act on the world behind it as usual. A decorative screen in front of an interactive one does not hide it either. `/webgui screen interactive <id> true` makes it clickable again. It is drawn exactly as before. Other mods and plugins pass `interactive` to the `Screens.Screen` record, or call `withInteractive(false)` on one, before `putScreen`.
+  - Screens are interactive unless told otherwise, so existing screens, saved `webgui-screens.json` and `screens.json` files, and plugins built against 2.7 behave exactly as before. The field travels as `"interactive"` in the screen JSON; a client or a file without it reads it as `true`, and a 2.7 client ignores it and keeps every screen clickable.
+
 ## 2.7.1 - 2026-12-03
 
 The mod and the Paper plugin.

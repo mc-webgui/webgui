@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -20,8 +21,30 @@ class ScreensTest {
     void writesEveryFieldAsJson() {
         assertEquals("{\"id\":\"lobby\",\"world\":\"minecraft:overworld\",\"x\":10.5,\"y\":64,\"z\":-3.25,"
                         + "\"yaw\":90,\"pitch\":0,\"width\":3.2,\"height\":1.8,\"url\":\"webgui://board.html\","
-                        + "\"resolution\":128,\"transparent\":false}",
+                        + "\"resolution\":128,\"transparent\":false,\"interactive\":true}",
                 screen("webgui://board.html").toJson());
+    }
+
+    @Test
+    void aScreenIsInteractiveUnlessToldOtherwise() {
+        Screens.Screen s = screen("https://x.test/board");
+        assertTrue(s.interactive());
+        Screens.Screen banner = s.withInteractive(false);
+        assertFalse(banner.interactive());
+        assertTrue(banner.toJson().endsWith(",\"transparent\":false,\"interactive\":false}"), banner.toJson());
+        assertEquals(s, banner.withInteractive(true));
+    }
+
+    @Test
+    void aFreshAddressKeepsEveryOtherField() {
+        Screens.Screen banner = new Screens.Screen("ad", "minecraft:overworld", 1, 2, 3, 0f, 0f, 4, 2,
+                "https://x.test/ad", 64, true, false);
+        Screens.Screen signed = banner.withUrl("https://x.test/ad?token=a");
+        assertEquals("https://x.test/ad?token=a", signed.url());
+        assertEquals(64, signed.resolution());
+        assertTrue(signed.transparent());
+        assertFalse(signed.interactive());
+        assertTrue(Screens.put(banner, signed.url()).contains("\"interactive\":false"));
     }
 
     @Test

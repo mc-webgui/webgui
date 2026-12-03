@@ -92,7 +92,8 @@ final class WorldScreens {
                     o.get("width").getAsDouble(), o.get("height").getAsDouble(),
                     o.get("url").getAsString(),
                     o.has("resolution") ? o.get("resolution").getAsInt() : Screens.DEFAULT_RESOLUTION,
-                    o.has("transparent") && o.get("transparent").getAsBoolean());
+                    o.has("transparent") && o.get("transparent").getAsBoolean(),
+                    !o.has("interactive") || o.get("interactive").getAsBoolean());
         } catch (RuntimeException e) {
             plugin.getLogger().warning("Skipping a screen in screens.json: " + e.getMessage());
             return null;

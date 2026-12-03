@@ -76,9 +76,12 @@ public final class Screens {
      * @param url         as the server was given it; each player gets their own signed copy
      * @param resolution  page pixels per block
      * @param transparent whether the page's own background shows through
+     * @param interactive whether the crosshair points at it and clicks it; a screen that is not
+     *                    lets the crosshair through to the world, as if it were not there
      */
     public record Screen(String id, String world, double x, double y, double z, float yaw, float pitch,
-                         double width, double height, String url, int resolution, boolean transparent) {
+                         double width, double height, String url, int resolution, boolean transparent,
+                         boolean interactive) {
 
         public Screen {
             if (id == null || !ID.matcher(id).matches()) {
@@ -101,12 +104,30 @@ public final class Screens {
             resolution = Math.max(MIN_RESOLUTION, Math.min(MAX_RESOLUTION, resolution));
         }
 
-        /** The same screen showing another address: what each player is sent. */
-        public Screen withUrl(String newUrl) {
-            return new Screen(id, world, x, y, z, yaw, pitch, width, height, newUrl, resolution, transparent);
+        /** An interactive screen, as every screen was before {@code interactive} existed. */
+        public Screen(String id, String world, double x, double y, double z, float yaw, float pitch,
+                      double width, double height, String url, int resolution, boolean transparent) {
+            this(id, world, x, y, z, yaw, pitch, width, height, url, resolution, transparent, true);
         }
 
-        /** The JSON a client reads, and the JSON a server saves. */
+        /** The same screen showing another address: what each player is sent. */
+        public Screen withUrl(String newUrl) {
+            return new Screen(id, world, x, y, z, yaw, pitch, width, height, newUrl, resolution, transparent,
+                    interactive);
+        }
+
+        /**
+         * The same screen, taking the crosshair or letting it through: {@code false} for a
+         * banner or a sign that should not get in the way of the world behind it.
+         */
+        public Screen withInteractive(boolean value) {
+            return new Screen(id, world, x, y, z, yaw, pitch, width, height, url, resolution, transparent, value);
+        }
+
+        /**
+         * The JSON a client reads, and the JSON a server saves. A reader takes a missing
+         * {@code interactive} as true: what a server or a file from before it meant.
+         */
         public String toJson() {
             StringBuilder out = new StringBuilder(160 + url.length());
             out.append("{\"id\":").append(quote(id))
@@ -121,6 +142,7 @@ public final class Screens {
                     .append(",\"url\":").append(quote(url))
                     .append(",\"resolution\":").append(resolution)
                     .append(",\"transparent\":").append(transparent)
+                    .append(",\"interactive\":").append(interactive)
                     .append('}');
             return out.toString();
         }
