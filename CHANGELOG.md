@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.7.1 - 2026-12-03
 
 The mod and the Paper plugin.
 
