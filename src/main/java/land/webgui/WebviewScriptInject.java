@@ -16,6 +16,22 @@ public final class WebviewScriptInject {
      * @param assetsBase where the server's own pages are served from, or empty when the
      *                   server ships none
      */
+    /**
+     * The bridge for a page on a screen in the world: the same as any page's, plus which
+     * screen it is on.
+     *
+     * @param screenJson {@code {"id":..,"width":..,"height":..}}, width and height in blocks
+     */
+    public static String screenBridgeSetup(String assetsBase, String screenJson) {
+        return bridgeSetup(assetsBase, false) + """
+                (function () {
+                  // The screen in the world this page is on. Present only there, so a page
+                  // can tell a wall display from a window the player opened.
+                  window.webgui.screen = %s;
+                })();
+                """.formatted(screenJson);
+    }
+
     public static String bridgeSetup(String assetsBase, boolean hudMode) {
         // Encoded rather than interpolated: it is a URL built at runtime, and a quote in
         // it would turn this whole script into a syntax error at the worst moment.

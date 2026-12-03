@@ -94,6 +94,15 @@ public interface WebView extends AutoCloseable {
         return false;
     }
 
+    /**
+     * Chromium's own number for this view, the one its messages from the page carry: how a
+     * caller that has several views tells which of them a message came from. -1 when the
+     * engine underneath has no such number.
+     */
+    default int nativeId() {
+        return -1;
+    }
+
     boolean isClosed();
 
     @Override

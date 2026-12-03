@@ -27,7 +27,9 @@ public class WebGUISettingsScreen extends Screen {
 
     private static final int ROW_HEIGHT = 24;
     private static final int BUTTON_WIDTH = 220;
-    private static final int ROWS = 5;
+    private static final int ROWS = 7;
+    /** How many screens in the world may have a page at once; off, then a few steps up. */
+    private static final int[] SCREEN_STEPS = {0, 1, 2, 4, 8, 16};
 
     private static final int[] SCROLL_STEPS = {1, 3, 5, 10, 15, 20, 25, 30, 40};
 
@@ -40,6 +42,8 @@ public class WebGUISettingsScreen extends Screen {
     private Button frameRateButton;
     private Button downloadsButton;
     private Button autoplayButton;
+    private Button screensButton;
+    private Button screenQualityButton;
     private Button devToolsButton;
 
     public WebGUISettingsScreen(Screen parent) {
@@ -51,29 +55,41 @@ public class WebGUISettingsScreen extends Screen {
     protected void init() {
         super.init();
         int left = this.width / 2 - BUTTON_WIDTH / 2;
-        int top = this.height / 2 - (ROWS * ROW_HEIGHT) / 2 - 16;
+        int top = top();
+        int row = rowHeight();
 
         this.scrollButton = row(left, top, scrollLabel(), "scroll", b -> {
             WebGUIClientConfig.setScrollNotches(next(SCROLL_STEPS, WebGUIClientConfig.scrollNotches()));
             this.scrollButton.setMessage(scrollLabel());
         });
 
-        this.frameRateButton = row(left, top + ROW_HEIGHT, frameRateLabel(), "framerate", b -> {
+        this.frameRateButton = row(left, top + row, frameRateLabel(), "framerate", b -> {
             WebGUIClientConfig.setBrowserFrameRate(nextFrameRate());
             this.frameRateButton.setMessage(frameRateLabel());
         });
 
-        this.downloadsButton = row(left, top + ROW_HEIGHT * 2, downloadsLabel(), "downloads", b -> {
+        this.downloadsButton = row(left, top + row * 2, downloadsLabel(), "downloads", b -> {
             WebGUIClientConfig.setAskWhereToSaveDownloads(!WebGUIClientConfig.askWhereToSaveDownloads());
             this.downloadsButton.setMessage(downloadsLabel());
         });
 
-        this.autoplayButton = row(left, top + ROW_HEIGHT * 3, autoplayLabel(), "autoplay", b -> {
+        this.autoplayButton = row(left, top + row * 3, autoplayLabel(), "autoplay", b -> {
             WebGUIClientConfig.setAllowPageAutoplay(!WebGUIClientConfig.allowPageAutoplay());
             this.autoplayButton.setMessage(autoplayLabel());
         });
 
-        this.devToolsButton = row(left, top + ROW_HEIGHT * 4, devToolsLabel(), "devtools", b -> {
+        this.screensButton = row(left, top + row * 4, screensLabel(), "screens", b -> {
+            WebGUIClientConfig.setScreenMaxActive(next(SCREEN_STEPS, WebGUIClientConfig.screenMaxActive()));
+            this.screensButton.setMessage(screensLabel());
+        });
+
+        this.screenQualityButton = row(left, top + row * 5, screenQualityLabel(), "screenquality", b -> {
+            int quality = WebGUIClientConfig.screenQuality();
+            WebGUIClientConfig.setScreenQuality(quality >= WebGUIClientConfig.SCREEN_QUALITY_FULL ? 0 : quality + 1);
+            this.screenQualityButton.setMessage(screenQualityLabel());
+        });
+
+        this.devToolsButton = row(left, top + row * 6, devToolsLabel(), "devtools", b -> {
             WebGUIClientConfig.setDevTools(!WebGUIClientConfig.devTools());
             this.devToolsButton.setMessage(devToolsLabel());
         });
@@ -138,6 +154,20 @@ public class WebGUISettingsScreen extends Screen {
         return value("autoplay", onOff(WebGUIClientConfig.allowPageAutoplay()));
     }
 
+    private Component screensLabel() {
+        int active = WebGUIClientConfig.screenMaxActive();
+        return value("screens", active == 0
+                ? Component.translatable("options.off")
+                : Component.translatable("screen.webgui.settings.screens.value", active));
+    }
+
+    private static final String[] SCREEN_QUALITIES = {"low", "medium", "high", "full"};
+
+    private Component screenQualityLabel() {
+        return value("screenquality", Component.translatable(
+                "screen.webgui.settings.screenquality." + SCREEN_QUALITIES[WebGUIClientConfig.screenQuality()]));
+    }
+
     private Component devToolsLabel() {
         return value("devtools", onOff(WebGUIClientConfig.devTools()));
     }
@@ -145,7 +175,17 @@ public class WebGUISettingsScreen extends Screen {
     // Only while the tools are on. The inspector is a developer's door, and a player who
     // never opens it should not be reading about launch arguments.
     private int inspectorTop() {
-        return this.height / 2 - (ROWS * ROW_HEIGHT) / 2 - 16 + ROWS * ROW_HEIGHT + 6;
+        return top() + ROWS * rowHeight() + 6;
+    }
+
+    /** The rows a little closer together where the full spacing would not leave the title room. */
+    private int rowHeight() {
+        return this.height < ROWS * ROW_HEIGHT + 80 ? ROW_HEIGHT - 2 : ROW_HEIGHT;
+    }
+
+    /** The first row: the rows centred, but never so high that the title above them is cut off. */
+    private int top() {
+        return Math.max(24, this.height / 2 - (ROWS * rowHeight()) / 2 - 16);
     }
 
     //? if >=26 {
@@ -154,7 +194,7 @@ public class WebGUISettingsScreen extends Screen {
         super.extractRenderState(context, mouseX, mouseY, delta);
         int centre = this.width / 2;
         context.centeredText(this.font, this.title, centre,
-                this.height / 2 - (ROWS * ROW_HEIGHT) / 2 - 36, 0xFFFFFFFF);
+                top() - 20, 0xFFFFFFFF);
         if (!WebGUIClientConfig.devTools()) {
             return;
         }
@@ -170,7 +210,7 @@ public class WebGUISettingsScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
         int centre = this.width / 2;
         context.drawCenteredString(this.font, this.title, centre,
-                this.height / 2 - (ROWS * ROW_HEIGHT) / 2 - 36, 0xFFFFFFFF);
+                top() - 20, 0xFFFFFFFF);
         if (!WebGUIClientConfig.devTools()) {
             return;
         }

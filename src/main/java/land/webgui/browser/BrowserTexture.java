@@ -83,6 +83,8 @@ public final class BrowserTexture extends AbstractTexture {
     private int width;
     private int height;
     private long uploaded = -1;
+    /** Pixels sent to the GPU so far, all told: what this texture has cost, for a budget. */
+    private long uploadedPixels;
 
     public BrowserTexture() {
         int serial = COUNTER.incrementAndGet();
@@ -162,7 +164,13 @@ public final class BrowserTexture extends AbstractTexture {
         //? }
 
         uploaded = revision;
+        uploadedPixels += (long) damage.width() * damage.height();
         return id;
+    }
+
+    /** Pixels sent to the GPU since this texture was made; only ever grows. */
+    public long uploadedPixels() {
+        return uploadedPixels;
     }
 
     /** Whether there is a picture to draw. */

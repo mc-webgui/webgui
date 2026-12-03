@@ -164,6 +164,11 @@ final class CefWebView implements WebView {
     }
 
     @Override
+    public int nativeId() {
+        return browser.getIdentifier();
+    }
+
+    @Override
     public boolean isClosed() {
         return closed;
     }

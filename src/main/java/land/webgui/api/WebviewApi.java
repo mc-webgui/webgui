@@ -92,4 +92,42 @@ public final class WebviewApi {
     public static int protocolVersion() {
         return WebviewNetworking.PROTOCOL_VERSION;
     }
+
+    // --- screens in the world -------------------------------------------------------------
+
+    /**
+     * Puts a page on a screen in the world, or replaces the screen with the same id; every
+     * player with WebGUI sees it, now and whenever they join. Saved with the world.
+     *
+     * <p>Events the page sends reach {@link #onPageEvent} with a {@code "screen"} field holding
+     * the screen's id, set by the client: a page cannot pretend to be on another screen.
+     *
+     * @throws IllegalStateException when the world already has {@link land.webgui.protocol.Screens#MAX_SCREENS}
+     */
+    public static void putScreen(land.webgui.protocol.Screens.Screen screen) {
+        land.webgui.server.WorldScreenStore.put(screen);
+    }
+
+    /** @return whether there was such a screen */
+    public static boolean removeScreen(String id) {
+        return land.webgui.server.WorldScreenStore.remove(id);
+    }
+
+    public static Optional<land.webgui.protocol.Screens.Screen> getScreen(String id) {
+        return land.webgui.server.WorldScreenStore.get(id);
+    }
+
+    public static java.util.List<land.webgui.protocol.Screens.Screen> screens() {
+        return land.webgui.server.WorldScreenStore.all();
+    }
+
+    /**
+     * An event for the page on one screen, for every player who has it loaded; it arrives as
+     * {@code webgui.on(eventName, ...)} does for any page.
+     *
+     * @return whether there is such a screen
+     */
+    public static boolean emitToScreen(String id, String eventName, String jsonPayload) {
+        return land.webgui.server.WorldScreenStore.emit(id, eventName, jsonPayload);
+    }
 }

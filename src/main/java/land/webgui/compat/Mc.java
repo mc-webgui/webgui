@@ -78,4 +78,21 @@ public final class Mc {
     public static void tell(String message) {
         tell(Minecraft.getInstance(), Component.literal("[WebGUI] " + message));
     }
+
+    /**
+     * Where the camera is, in the world: the point everything drawn in the world is drawn
+     * relative to.
+     *
+     * <p>{@code getMainCamera} became {@code mainCamera} in 26.2, and the camera's
+     * {@code getPosition} became {@code position} in 1.21.11.
+     */
+    public static net.minecraft.world.phys.Vec3 cameraPosition(Minecraft client) {
+        //? if >26.1.2 {
+        /*return client.gameRenderer.mainCamera().position();
+        *///? } else if >1.21.10 {
+        return client.gameRenderer.getMainCamera().position();
+        //? } else {
+        /*return client.gameRenderer.getMainCamera().getPosition();
+        *///? }
+    }
 }

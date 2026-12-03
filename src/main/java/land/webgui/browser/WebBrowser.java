@@ -310,6 +310,15 @@ public final class WebBrowser {
         }
     }
 
+    /**
+     * Chromium's number for this browser, as messages from its pages carry it; -1 until the
+     * page has been opened.
+     */
+    public int nativeId() {
+        WebView current = view;
+        return current != null ? current.nativeId() : -1;
+    }
+
     /** The view underneath, or null until the page has been opened. */
     public WebView view() {
         return view;
@@ -376,6 +385,51 @@ public final class WebBrowser {
         if (current != null) {
             current.resize(width, height);
         }
+    }
+
+    /**
+     * Paints the page with fewer pixels than it is laid out in: {@code cssWidth} by
+     * {@code cssHeight} as far as the page can tell, drawn at {@code scale} of that.
+     *
+     * <p>For a page shown small, a screen in the world far away: it costs Chromium and the GPU
+     * the pixels drawn, not the pixels laid out. Done with device metrics emulated for this
+     * page alone, not with zoom, which Chromium keeps per site and would change every page from
+     * the same address, the HUD among them. The page keeps its viewport, so nothing reflows as
+     * the scale changes. Mouse positions are then in the pixels drawn: layout pixels times
+     * {@code scale}.
+     */
+    public void setRenderScale(int cssWidth, int cssHeight, double scale) {
+        WebView current = view;
+        if (current == null || cssWidth <= 0 || cssHeight <= 0 || scale <= 0) {
+            return;
+        }
+        JsonObject metrics = new JsonObject();
+        metrics.addProperty("width", cssWidth);
+        metrics.addProperty("height", cssHeight);
+        // Not deviceScaleFactor: a windowless browser paints at the scale its render handler
+        // reports and ignores an emulated one, so the page would be laid out right and drawn
+        // at full size, cropped. The view scale shrinks what it paints instead.
+        metrics.addProperty("deviceScaleFactor", 0);
+        metrics.addProperty("scale", scale);
+        metrics.addProperty("mobile", false);
+        current.devtools().call("Emulation.setDeviceMetricsOverride", metrics.toString())
+                .whenComplete((result, failure) -> {
+                    if (failure != null) {
+                        land.webgui.WebGUIMod.LOGGER.debug("webgui: render scale not applied: {}", failure.toString());
+                    }
+                });
+        resize(Math.max(1, (int) Math.round(cssWidth * scale)), Math.max(1, (int) Math.round(cssHeight * scale)));
+    }
+
+    /** How many times the page has painted so far, sent to the GPU or not; only ever grows. */
+    public long paints() {
+        WebView current = view;
+        return current != null && !current.isClosed() ? current.frame().revision() : 0;
+    }
+
+    /** Pixels this page has sent to the GPU so far; only ever grows. */
+    public long uploadedPixels() {
+        return texture.uploadedPixels();
     }
 
     public synchronized void setZoomLevel(double level) {

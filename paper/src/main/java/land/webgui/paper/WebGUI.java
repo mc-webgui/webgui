@@ -105,4 +105,61 @@ public final class WebGUI {
     public static int maxUrlLength() {
         return Protocol.MAX_URL_LENGTH;
     }
+
+    // --- screens in the world -------------------------------------------------------------
+
+    /**
+     * Puts a page on a screen in the world, or replaces the screen with the same id; every player
+     * with WebGUI sees it, now and whenever they join. Saved in {@code plugins/WebGUI/screens.json}.
+     *
+     * <p>Events the page sends arrive as {@link PageEventReceivedEvent} with a {@code "screen"}
+     * field holding the screen's id, set by the client: a page cannot pretend to be on another
+     * screen.
+     *
+     * @throws IllegalStateException when there are already {@link land.webgui.protocol.Screens#MAX_SCREENS}
+     */
+    public static void putScreen(land.webgui.protocol.Screens.Screen screen) {
+        plugin().screens().put(screen);
+    }
+
+    /**
+     * A screen facing one of the six directions, for {@link #putScreen}.
+     *
+     * @param facing north, south, east, west, up or down: the way its face points
+     * @param url    the page; {@code webgui://} for one the server ships
+     * @throws IllegalArgumentException for an id, size, facing or URL that does not make sense
+     */
+    public static land.webgui.protocol.Screens.Screen screen(String id, org.bukkit.Location centre, String facing,
+                                                              double width, double height, String url) {
+        float[] f = land.webgui.protocol.Screens.facing(facing);
+        if (f == null) {
+            throw new IllegalArgumentException("facing must be north, south, east, west, up or down");
+        }
+        return new land.webgui.protocol.Screens.Screen(id, centre.getWorld().getKey().toString(),
+                centre.getX(), centre.getY(), centre.getZ(), f[0], f[1], width, height, url,
+                land.webgui.protocol.Screens.DEFAULT_RESOLUTION, false);
+    }
+
+    /** @return whether there was such a screen */
+    public static boolean removeScreen(String id) {
+        return plugin().screens().remove(id);
+    }
+
+    public static Optional<land.webgui.protocol.Screens.Screen> getScreen(String id) {
+        return plugin().screens().get(id);
+    }
+
+    public static java.util.List<land.webgui.protocol.Screens.Screen> screens() {
+        return plugin().screens().all();
+    }
+
+    /**
+     * An event for the page on one screen, for every player who has it loaded; it arrives as
+     * {@code webgui.on(eventName, ...)} does for any page.
+     *
+     * @return whether there is such a screen
+     */
+    public static boolean emitToScreen(String id, String eventName, String json) {
+        return plugin().screens().emit(id, eventName, json);
+    }
 }

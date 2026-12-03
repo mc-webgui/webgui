@@ -30,6 +30,11 @@ public final class WebviewClientEmit {
             showToast(jsonPayload);
             return;
         }
+        // Reserved too: the screens in the world, which have nothing to do with the open page.
+        if (land.webgui.protocol.Screens.EVENT.equals(eventName)) {
+            land.webgui.screen.WorldScreens.onMessage(jsonPayload);
+            return;
+        }
         WebBrowser main = WebSession.browser();
         WebBrowser hud  = WebSession.hudBrowser();
         if (main == null && hud == null) return;

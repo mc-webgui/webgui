@@ -36,6 +36,7 @@ public final class WebGUIMod
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             WebviewServerConfig.load();
             EntityBindingStore.load();
+            land.webgui.server.WorldScreenStore.load(server);
             land.webgui.server.WebviewAssets.reload();
         });
         EntityInteractionListener.register();
@@ -46,6 +47,7 @@ public final class WebGUIMod
         WebviewJoinHud.register();
         land.webgui.server.WebviewDeathListener.register();
         land.webgui.server.WebviewPlaceholderApi.register();
+        land.webgui.server.WorldScreenStore.register();
         LOGGER.info("WebGUI common init (S2C payloads, commands).");
     }
     //? } else {
@@ -58,6 +60,7 @@ public final class WebGUIMod
         WebviewJoinHud.register();
         land.webgui.server.WebviewDeathListener.register();
         land.webgui.server.WebviewPlaceholderApi.register();
+        land.webgui.server.WorldScreenStore.register();
         NeoForge.EVENT_BUS.addListener(this::onServerStarting);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         //? if >=1.21.5 {
@@ -74,6 +77,7 @@ public final class WebGUIMod
     private void onServerStarting(ServerStartingEvent event) {
         WebviewServerConfig.load();
         EntityBindingStore.load();
+        land.webgui.server.WorldScreenStore.load(event.getServer());
         land.webgui.server.WebviewAssets.reload();
     }
 
