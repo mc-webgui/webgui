@@ -16,7 +16,7 @@ commands:
       /webgui toast <targets> <title> [description]
       /webgui bind entity <entities> <url> [cancel_interaction]
       /webgui unbind entity <entities>
-      /webgui screen here|add|remove|list|url|resolution|transparent|emit ...
+      /webgui screen here|add|remove|list|url|resolution|transparent|interactive|emit ...
       /webgui reload
       /webgui status [targets]
 

@@ -31,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
  *     south, east, west, up or down;</li>
  * <li>{@code remove <id>}, {@code list};</li>
  * <li>{@code url <id> <url>}, {@code resolution <id> <pixels per block>},
- *     {@code transparent <id> <true|false>}: change one;</li>
+ *     {@code transparent <id> <true|false>}, {@code interactive <id> <true|false>}: change
+ *     one;</li>
  * <li>{@code emit <id> <event> [json]}: an event for its page.</li>
  * </ul>
  *
@@ -79,13 +80,18 @@ public final class WorldScreenCommands {
                                 .then(Commands.argument("pixels", IntegerArgumentType.integer(Screens.MIN_RESOLUTION, Screens.MAX_RESOLUTION))
                                         .executes(ctx -> change(ctx, s -> new Screens.Screen(s.id(), s.world(), s.x(), s.y(), s.z(),
                                                 s.yaw(), s.pitch(), s.width(), s.height(), s.url(),
-                                                IntegerArgumentType.getInteger(ctx, "pixels"), s.transparent()))))))
+                                                IntegerArgumentType.getInteger(ctx, "pixels"), s.transparent(),
+                                                s.interactive()))))))
                 .then(Commands.literal("transparent")
                         .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
                                 .then(Commands.argument("value", BoolArgumentType.bool())
                                         .executes(ctx -> change(ctx, s -> new Screens.Screen(s.id(), s.world(), s.x(), s.y(), s.z(),
                                                 s.yaw(), s.pitch(), s.width(), s.height(), s.url(), s.resolution(),
-                                                BoolArgumentType.getBool(ctx, "value")))))))
+                                                BoolArgumentType.getBool(ctx, "value"), s.interactive()))))))
+                .then(Commands.literal("interactive")
+                        .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
+                                .then(Commands.argument("value", BoolArgumentType.bool())
+                                        .executes(ctx -> change(ctx, s -> s.withInteractive(BoolArgumentType.getBool(ctx, "value")))))))
                 .then(Commands.literal("emit")
                         .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
                                 .then(Commands.argument("event", StringArgumentType.string())
@@ -159,7 +165,8 @@ public final class WorldScreenCommands {
             screen = new Screens.Screen(id, Levels.dimension(ctx.getSource().getLevel()),
                     round(centre.x), round(centre.y), round(centre.z), yaw, pitch, width, height, url,
                     previous != null ? previous.resolution() : Screens.DEFAULT_RESOLUTION,
-                    previous != null && previous.transparent());
+                    previous != null && previous.transparent(),
+                    previous == null || previous.interactive());
             WorldScreenStore.put(screen);
         } catch (IllegalArgumentException | IllegalStateException e) {
             ctx.getSource().sendFailure(Component.literal("WebGUI: " + e.getMessage()));

@@ -28,7 +28,7 @@ import org.bukkit.entity.Player;
  * /webgui unbind entity &lt;entities&gt;
  * /webgui screen here &lt;id&gt; &lt;width&gt; &lt;height&gt; &lt;url&gt;
  * /webgui screen add &lt;id&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;facing&gt; &lt;width&gt; &lt;height&gt; &lt;url&gt;
- * /webgui screen remove|list|url|resolution|transparent|emit ...
+ * /webgui screen remove|list|url|resolution|transparent|interactive|emit ...
  * /webgui reload
  * /webgui status [targets]
  * </pre>
