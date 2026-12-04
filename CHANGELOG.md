@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.8.0 - 2026-12-04
+## 2.8.0 - 2026-12-05
 
 The mod and the Paper plugin.
 
