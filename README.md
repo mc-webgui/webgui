@@ -12,6 +12,12 @@ WebGUI is a Fabric & NeoForge mod that embeds a real Chromium browser directly i
 
 ---
 
+## Try it in game
+
+Join **`play.webgui.space`** with WebGUI 2.8.0 or newer: a journey through three worlds and four multiplayer games, where every window, screen and HUD is a web page. A licensed Java Edition account is needed. More on the **[demo server](https://webgui.space/guide/demo-server.html)** page; its source is [mc-webgui/demo-server](https://github.com/mc-webgui/demo-server).
+
+---
+
 ## Screenshots
 
 Every screenshot is a web page rendered by WebGUI in Minecraft, captured in game. More, with how each one is wired: **[webgui.space/guide/showcase](https://webgui.space/guide/showcase.html)**.
