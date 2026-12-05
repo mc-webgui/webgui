@@ -6,6 +6,10 @@ If you can build a website, you can build a Minecraft interface.
 
 <iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/wqZ400GWKUw" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
+## Try it in game
+
+Join **`play.webgui.space`** with WebGUI installed and see it at work: a journey through three worlds and four multiplayer games, where every window, screen in the world and HUD is a web page. A licensed Java Edition account is needed. [More about the demo server](https://webgui.space/guide/demo-server.html)
+
 ## What people build with it
 
 * **Server shops** that look like an online store, with images, search and a cart
