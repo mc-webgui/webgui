@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.10.0 - 2026-12-06
+## 2.10.0 - 2026-12-07
 
 Pages that work with the server's plugins, and more ways to open them: on join, from any block of a type, from other plugins' items, from Citizens NPCs and WorldGuard regions.
 
