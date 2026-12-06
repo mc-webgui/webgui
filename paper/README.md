@@ -13,7 +13,8 @@ User documentation: <https://webgui.space/guide/paper.html>. Tracking issue: #48
 | `Clients` | The handshake, what a client gets on join, and players without WebGUI. |
 | `Pages` | Everything sent to a client, with the player's signed token on page URLs. |
 | `Commands` | `/webgui gui`, `hud`, `emit`, `toast`, `bind`, `unbind`, `reload`, `status`. |
-| `EntityBindings` | GUIs bound to entities, stored in each entity's persistent data. |
+| `Bindings` | GUIs bound to entities (in each entity's persistent data) and blocks (in their chunk's), and opened by items. |
+| `BoundItems`, `Nbt` | Items whose custom data holds `webgui:url`, and the origins they may open. |
 | `PaperAssets`, `StarterPages` | Pages the server hosts, from `plugins/WebGUI/web/`, as `webgui://` URLs. |
 | `Placeholders` | PlaceholderAPI in page URLs and for `resolvePlaceholders`. |
 | `DeathScreens` | The death details sent to the page that replaces the death screen. |

@@ -2,7 +2,11 @@ package land.webgui;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import land.webgui.compat.Levels;
+import land.webgui.server.BlockLocation;
 import land.webgui.server.EntityBinding;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
 import land.webgui.server.WebviewServerConfig;
 //? if fabric {
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -45,15 +49,59 @@ public final class WebviewCommands {
     }
 
     /**
+     * {@code /webgui bind block <pos> <url> [cancel_interaction]}: a right click on the block at
+     * {@code pos}, in the dimension the command runs in, opens the page.
+     */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> bindBlock() {
+        return Commands.literal("block")
+                .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .then(Commands.argument("url", land.webgui.compat.Args.string())
+                                .executes(ctx -> bindBlock(ctx, false))
+                                .then(Commands.argument("cancel_interaction", land.webgui.compat.Args.bool())
+                                        .executes(ctx -> bindBlock(ctx, BoolArgumentType.getBool(ctx, "cancel_interaction"))))));
+    }
+
+    private static int bindBlock(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx, boolean cancel)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        BlockLocation at = blockAt(ctx);
+        String url = StringArgumentType.getString(ctx, "url");
+        BlockBindingStore.bind(at, new EntityBinding(url, cancel));
+        ctx.getSource().sendSuccess(
+                () -> Component.literal("WebGUI: bound block " + at.coordinates() + " in " + at.dimension() + " -> " + url),
+                true);
+        return 1;
+    }
+
+    /** {@code /webgui unbind block <pos>}. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> unbindBlock() {
+        return Commands.literal("block")
+                .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .executes(ctx -> {
+                            BlockLocation at = blockAt(ctx);
+                            boolean removed = BlockBindingStore.unbind(at);
+                            ctx.getSource().sendSuccess(() -> Component.literal(removed
+                                    ? "WebGUI: unbound block " + at.coordinates() + " in " + at.dimension()
+                                    : "WebGUI: no page is bound to block " + at.coordinates() + " in " + at.dimension()), true);
+                            return removed ? 1 : 0;
+                        }));
+    }
+
+    private static BlockLocation blockAt(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        BlockPos pos = BlockPosArgument.getBlockPos(ctx, "pos");
+        return new BlockLocation(Levels.dimension(ctx.getSource().getLevel()), pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /**
      * {@code /webgui toast <targets> <title> [description]}: a toast on each player's screen.
      * The title is one word or a quoted string; the description is the rest of the line.
      */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> toastCommand() {
         return Commands.literal("toast")
                 .then(Commands.argument("targets", EntityArgument.players())
-                        .then(Commands.argument("title", StringArgumentType.string())
+                        .then(Commands.argument("title", land.webgui.compat.Args.string())
                                 .executes(ctx -> sendToast(ctx, null))
-                                .then(Commands.argument("description", StringArgumentType.greedyString())
+                                .then(Commands.argument("description", land.webgui.compat.Args.greedyString())
                                         .executes(ctx -> sendToast(ctx, StringArgumentType.getString(ctx, "description"))))));
     }
 
@@ -68,8 +116,22 @@ public final class WebviewCommands {
         return players.size();
     }
 
+    /**
+     * Who may run {@code /webgui}: game masters, permission level 2. From 26.4 the game takes
+     * only its own permission checks here and refuses a lambda when the commands are built.
+     */
+    private static java.util.function.Predicate<CommandSourceStack> opOnly() {
+        //? if >26.3 {
+        /*return Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS);
+        *///? } else {
+        return WebviewCommands::hasOp2;
+        //? }
+    }
+
     private static boolean hasOp2(CommandSourceStack s) {
-        //? if >=1.21.5 {
+        //? if >26.3 {
+        /*return net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS.check(s.permissions());
+        *///? } else if >=1.21.5 {
         return net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(s.permissions());
         //? } else {
         /*return s.hasPermission(2);
@@ -81,10 +143,10 @@ public final class WebviewCommands {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(
                         Commands.literal("webgui")
-                                .requires(WebviewCommands::hasOp2)
+                                .requires(opOnly())
                                 .then(Commands.literal("gui")
                                         .then(Commands.argument("targets", EntityArgument.players())
-                                                .then(Commands.argument("url", StringArgumentType.greedyString())
+                                                .then(Commands.argument("url", land.webgui.compat.Args.greedyString())
                                                         .executes(ctx -> {
                                                             Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                                                             String url = StringArgumentType.getString(ctx, "url");
@@ -97,14 +159,16 @@ public final class WebviewCommands {
                                                             return players.size();
                                                         }))))
                                 .then(Commands.literal("bind")
+                                        .then(bindBlock())
                                         .then(Commands.literal("entity")
                                                 .then(Commands.argument("selector", EntityArgument.entities())
-                                                        .then(Commands.argument("url", StringArgumentType.string())
+                                                        .then(Commands.argument("url", land.webgui.compat.Args.string())
                                                                 .executes(ctx -> bindEntities(ctx, false))
-                                                                .then(Commands.argument("cancel_interaction", BoolArgumentType.bool())
+                                                                .then(Commands.argument("cancel_interaction", land.webgui.compat.Args.bool())
                                                                         .executes(ctx -> bindEntities(ctx,
                                                                                 BoolArgumentType.getBool(ctx, "cancel_interaction"))))))))
                                 .then(Commands.literal("unbind")
+                                        .then(unbindBlock())
                                         .then(Commands.literal("entity")
                                                 .then(Commands.argument("selector", EntityArgument.entities())
                                                         .executes(ctx -> {
@@ -125,6 +189,8 @@ public final class WebviewCommands {
                                         .executes(ctx -> {
                                             String msg = WebviewServerConfig.reload();
                                             EntityBindingStore.load();
+                                            BlockBindingStore.load();
+                                            BoundItems.forgetRefused();
                                             // Every setting the client holds a copy of has to be
                                             // pushed again, or online players keep the old one.
                                             for (ServerPlayer p : ctx.getSource().getServer().getPlayerList().getPlayers()) {
@@ -135,7 +201,7 @@ public final class WebviewCommands {
                                         }))
                                 .then(Commands.literal("hud")
                                         .then(Commands.argument("targets", EntityArgument.players())
-                                                .then(Commands.argument("url", StringArgumentType.greedyString())
+                                                .then(Commands.argument("url", land.webgui.compat.Args.greedyString())
                                                         .executes(ctx -> {
                                                             Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                                                             String url = StringArgumentType.getString(ctx, "url");
@@ -156,10 +222,10 @@ public final class WebviewCommands {
     private static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(
                 Commands.literal("webgui")
-                        .requires(WebviewCommands::hasOp2)
+                        .requires(opOnly())
                         .then(Commands.literal("gui")
                                 .then(Commands.argument("targets", EntityArgument.players())
-                                        .then(Commands.argument("url", StringArgumentType.greedyString())
+                                        .then(Commands.argument("url", land.webgui.compat.Args.greedyString())
                                                 .executes(ctx -> {
                                                     Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                                                     String url = StringArgumentType.getString(ctx, "url");
@@ -172,14 +238,16 @@ public final class WebviewCommands {
                                                     return players.size();
                                                 }))))
                         .then(Commands.literal("bind")
+                                .then(bindBlock())
                                 .then(Commands.literal("entity")
                                         .then(Commands.argument("selector", EntityArgument.entities())
-                                                .then(Commands.argument("url", StringArgumentType.string())
+                                                .then(Commands.argument("url", land.webgui.compat.Args.string())
                                                         .executes(ctx -> bindEntities(ctx, false))
-                                                        .then(Commands.argument("cancel_interaction", BoolArgumentType.bool())
+                                                        .then(Commands.argument("cancel_interaction", land.webgui.compat.Args.bool())
                                                                 .executes(ctx -> bindEntities(ctx,
                                                                         BoolArgumentType.getBool(ctx, "cancel_interaction"))))))))
                         .then(Commands.literal("unbind")
+                                .then(unbindBlock())
                                 .then(Commands.literal("entity")
                                         .then(Commands.argument("selector", EntityArgument.entities())
                                                 .executes(ctx -> {
@@ -200,6 +268,8 @@ public final class WebviewCommands {
                                 .executes(ctx -> {
                                     String msg = WebviewServerConfig.reload();
                                     EntityBindingStore.load();
+                                    BlockBindingStore.load();
+                                    BoundItems.forgetRefused();
                                     // Every setting the client holds a copy of has to be pushed
                                     // again, or online players keep the old one.
                                     for (ServerPlayer p : ctx.getSource().getServer().getPlayerList().getPlayers()) {
@@ -210,7 +280,7 @@ public final class WebviewCommands {
                                 }))
                         .then(Commands.literal("hud")
                                 .then(Commands.argument("targets", EntityArgument.players())
-                                        .then(Commands.argument("url", StringArgumentType.greedyString())
+                                        .then(Commands.argument("url", land.webgui.compat.Args.greedyString())
                                                 .executes(ctx -> {
                                                     Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                                                     String url = StringArgumentType.getString(ctx, "url");

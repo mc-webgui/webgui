@@ -211,7 +211,7 @@ public final class WebviewNetworking {
         //? }
     }
 
-    public static void openGuiForEntity(ServerPlayer player, String url, String entityJson) {
+    public static void openGuiWithContext(ServerPlayer player, String url, String contextJson) {
         //? if >=1.20.5 {
         ServerPlayNetworking.send(player, new WebviewPayloads.OpenWebS2CPayload(PROTOCOL_VERSION, MODE_GUI, withPlayerToken(player, url)));
         //? } else {
@@ -222,10 +222,11 @@ public final class WebviewNetworking {
         ServerPlayNetworking.send(player, WebviewPayloads.OPEN_WEB_CHANNEL, buf);*/
         //? }
         // The context goes out after the open, not before it. Opening a gui builds a new
-        // browser and clears the client's push cache, and the entity context lives in that
+        // browser and clears the client's push cache, and the context (the entity, block or
+        // item the page was opened from) lives in that
         // cache: sent first, it was wiped by the very screen it was meant for, and the page
         // received null. Packets on one connection keep their order, so this arrives after.
-        sendEntityContext(player, entityJson);
+        sendEntityContext(player, contextJson);
     }
 
     public static void sendEntityContext(ServerPlayer player, String entityJson) {
@@ -448,13 +449,14 @@ public final class WebviewNetworking {
         PacketDistributor.sendToPlayer(player, new WebviewPayloads.OpenWebS2CPayload(PROTOCOL_VERSION, MODE_HUD, withPlayerToken(player, url)));
     }
 
-    public static void openGuiForEntity(ServerPlayer player, String url, String entityJson) {
+    public static void openGuiWithContext(ServerPlayer player, String url, String contextJson) {
         PacketDistributor.sendToPlayer(player, new WebviewPayloads.OpenWebS2CPayload(PROTOCOL_VERSION, MODE_GUI, withPlayerToken(player, url)));
         // The context goes out after the open, not before it. Opening a gui builds a new
-        // browser and clears the client's push cache, and the entity context lives in that
+        // browser and clears the client's push cache, and the context (the entity, block or
+        // item the page was opened from) lives in that
         // cache: sent first, it was wiped by the very screen it was meant for, and the page
         // received null. Packets on one connection keep their order, so this arrives after.
-        sendEntityContext(player, entityJson);
+        sendEntityContext(player, contextJson);
     }
 
     public static void sendEntityContext(ServerPlayer player, String entityJson) {

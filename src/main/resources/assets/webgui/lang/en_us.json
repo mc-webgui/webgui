@@ -18,6 +18,7 @@
   "screen.webgui.settings.screenquality.high": "High",
   "screen.webgui.settings.screenquality.full": "Full",
   "screen.webgui.settings.screenquality.tip": "How much the pages on screens in the world may draw. Lower draws distant pages smaller and lets them paint slower when many are in view; Full draws every page at its own size and rate. Medium costs the game well under a millisecond a frame.",
+  "screen.webgui.settings.hotkeys": "Page hotkeys",
   "screen.webgui.settings.devtools": "Page developer tools",
   "screen.webgui.settings.inspector.on": "Chrome DevTools: open %s in a browser",
   "screen.webgui.settings.inspector.off": "The inspector opens after a restart.",
@@ -31,5 +32,6 @@
   "screen.webgui.settings.downloads.tip": "Off: a file a page offers is saved into webgui-downloads/ beside the game and you are told the name. On: the system save dialog opens for each one. Takes effect after a restart.",
   "screen.webgui.settings.autoplay": "Let pages play sound on their own",
   "screen.webgui.settings.autoplay.tip": "Off: video and audio on a page wait until you click it, the way a browser treats a tab you did not open. On: a page may start playing by itself. Takes effect after a restart.",
+  "screen.webgui.settings.hotkeys.tip": "On: the HUD page may listen for keys of its own, such as J for a journal, while you play. Keys the game or another mod already uses are never given to a page. Off: pages get no keys until you open them.",
   "screen.webgui.settings.devtools.tip": "Writes browser errors, failed requests and console output to the game log, and opens the inspector on F12. Off by default: it makes the log noisy. Takes effect after a restart."
 }

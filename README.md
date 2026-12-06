@@ -38,6 +38,8 @@ Pages do not have to look like Minecraft: a tactical shooter and a city roleplay
 - **HUD overlay** — transparent overlay on top of the game; toggle interactive mode with `` ` ``
 - **Screens in the world** — hang a page on a wall or over a spawn; every player sees it and clicks it with the crosshair, or, for a banner or a sign, lets clicks through to the world
 - **Auto HUD on join** — automatically shows a HUD overlay when a player connects
+- **Bound entities, blocks and items** — a right click on a villager, a lectern or a compass opens your page, which knows what it was opened from
+- **HUD hotkeys** — the HUD page registers keys of its own, like `J` for a journal, and hears them while the player plays
 - **Custom main menu** — players press `F6` to open your web page
 - **Live client data** — the mod pushes `window.webgui.client` (position, look direction, health, food, XP level, gamemode, dimension, server info) to the page at 20 TPS
 - **Signed tokens** — every URL the mod opens carries an HMAC-signed token so your backend can verify the player's identity
@@ -49,6 +51,7 @@ Pages do not have to look like Minecraft: a tactical shooter and a city roleplay
 
 | Minecraft | Loader | Status |
 |-----------|--------|--------|
+| 26.4 (release candidate) | Fabric | 🧪 Beta |
 | 26.3 | Fabric · NeoForge | ✅ Active |
 | 26.2 | Fabric · NeoForge | ✅ Active |
 | 26.1 – 26.1.2 | Fabric | ✅ Active |

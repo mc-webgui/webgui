@@ -78,7 +78,7 @@ public final class WebGUI {
      * @param cancelInteraction whether to stop the vanilla interaction, a villager's trades say
      */
     public static void bindEntity(Entity entity, String urlTemplate, boolean cancelInteraction) {
-        plugin().bindings().bind(entity, new EntityBindings.Binding(urlTemplate, cancelInteraction));
+        plugin().bindings().bind(entity, new Bindings.Binding(urlTemplate, cancelInteraction));
     }
 
     /** Removes an entity's binding; false when it had none. */
@@ -88,7 +88,30 @@ public final class WebGUI {
 
     /** The URL template an entity is bound to, if any. */
     public static Optional<String> getEntityBinding(Entity entity) {
-        return plugin().bindings().get(entity).map(EntityBindings.Binding::urlTemplate);
+        return plugin().bindings().get(entity).map(Bindings.Binding::urlTemplate);
+    }
+
+    /**
+     * Binds a page to a block: right-clicking it with the main hand opens {@code urlTemplate} as a
+     * GUI, with the block's details as {@code webgui.block}. {@code {block_pos}} ({@code 12,64,-3}),
+     * {@code {block_id}}, {@code {block_dimension}} and the player variables of
+     * {@link #bindEntity} in the URL are filled in at the click. The binding belongs to the
+     * position, not to the block standing there, and is saved with the world.
+     *
+     * @param cancelInteraction whether to stop the vanilla interaction, a lectern's book say
+     */
+    public static void bindBlock(org.bukkit.block.Block block, String urlTemplate, boolean cancelInteraction) {
+        plugin().bindings().bind(block, new Bindings.Binding(urlTemplate, cancelInteraction));
+    }
+
+    /** Removes a block's binding; false when it had none. */
+    public static boolean unbindBlock(org.bukkit.block.Block block) {
+        return plugin().bindings().unbind(block);
+    }
+
+    /** The URL template a block is bound to, if any. */
+    public static Optional<String> getBlockBinding(org.bukkit.block.Block block) {
+        return plugin().bindings().get(block).map(Bindings.Binding::urlTemplate);
     }
 
     /** Whether the player's client speaks this server's WebGUI protocol. */

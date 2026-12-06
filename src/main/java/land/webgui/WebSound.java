@@ -60,7 +60,12 @@ public final class WebSound {
         }
         float volume = number(spec, "volume", 1f, 0f, 1f);
         float pitch = number(spec, "pitch", 1f, 0.5f, 2f);
+        //? if >26.3 {
+        /*mc.getSoundManager().play(SimpleSoundInstance.forUI(
+                net.minecraft.core.Holder.direct(SoundEvent.createVariableRangeEvent(key)), pitch, volume));
+        *///? } else {
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(key), pitch, volume));
+        //? }
         return true;
     }
 

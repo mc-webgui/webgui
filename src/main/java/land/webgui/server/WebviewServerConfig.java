@@ -76,6 +76,11 @@ public final class WebviewServerConfig {
     // webgui.resolvePlaceholders. Empty = none. URLs are filled in regardless.
     private List<String> pagePlaceholders = new ArrayList<>();
 
+    // Origins (scheme://host[:port]) an item's "webgui:url" may open, besides the server's own
+    // webgui:// pages. Anyone in creative can make such an item and hand it to someone else,
+    // and every page gets that player's signed token: an item may not send it just anywhere.
+    private List<String> itemUrlOrigins = new ArrayList<>();
+
     private static WebviewServerConfig instance = new WebviewServerConfig();
 
     private WebviewServerConfig() {}
@@ -118,6 +123,10 @@ public final class WebviewServerConfig {
             JsonArray placeholders = new JsonArray();
             placeholders.add("player:playtime");
             o.add("pagePlaceholders", placeholders);
+
+            JsonArray itemOrigins = new JsonArray();
+            itemOrigins.add("https://your-site.example");
+            o.add("itemUrlOrigins", itemOrigins);
 
             String json = GSON.toJson(o);
             Files.writeString(examplePath(), json, StandardCharsets.UTF_8);
@@ -179,6 +188,13 @@ public final class WebviewServerConfig {
             }
         }
         trustedCommandOrigins = cleaned;
+        List<String> itemOrigins = new ArrayList<>();
+        if (itemUrlOrigins != null) {
+            for (String o : itemUrlOrigins) {
+                if (o != null && !o.isBlank()) itemOrigins.add(o.trim());
+            }
+        }
+        itemUrlOrigins = itemOrigins;
         List<String> ids = new ArrayList<>();
         if (pagePlaceholders != null) {
             for (String p : pagePlaceholders) {
@@ -315,6 +331,12 @@ public final class WebviewServerConfig {
     public static List<String> trustedCommandOrigins() {
         List<String> o = instance.trustedCommandOrigins;
         return o == null ? Collections.emptyList() : o;
+    }
+
+    /** Origins an item's URL may open, besides the server's own pages. */
+    public static List<String> itemUrlOrigins() {
+        List<String> o = instance.itemUrlOrigins;
+        return o == null ? List.of() : List.copyOf(o);
     }
 
     /** Newline-joined trusted origins, for compact transport to the client. */

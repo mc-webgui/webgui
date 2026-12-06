@@ -10,10 +10,27 @@ public final class WebviewPlaceholders {
     public static String resolve(String template, ServerPlayer player, Entity entity) {
         String entityId = entity.getUUID().toString();
         String entityType = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
-        return template
+        return player(template
                 .replace("{entity_id}",   entityId)
                 .replace("{entity_uuid}", entityId)
-                .replace("{entity_type}", entityType)
+                .replace("{entity_type}", entityType), player);
+    }
+
+    /** For a page bound to a block: the block's place and what stands there, and the player. */
+    public static String resolveBlock(String template, ServerPlayer player, BlockLocation at, String blockId) {
+        return player(template
+                .replace("{block_pos}",       at.coordinates())
+                .replace("{block_id}",        blockId)
+                .replace("{block_dimension}", at.dimension()), player);
+    }
+
+    /** For a page an item opens: which item, and the player. */
+    public static String resolveItem(String template, ServerPlayer player, String itemId) {
+        return player(template.replace("{item_id}", itemId), player);
+    }
+
+    private static String player(String template, ServerPlayer player) {
+        return template
                 .replace("{player_name}", player.getName().getString())
                 .replace("{player_uuid}", player.getUUID().toString())
                 .replace("{player_language}", language(player));

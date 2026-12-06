@@ -2,7 +2,6 @@ package land.webgui;
 
 import land.webgui.browser.WebBrowser;
 //? if >=1.21.5 {
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -152,7 +151,9 @@ public class WebViewScreen extends Screen {
     }
 
     @Override
-    //? if >=26 {
+    //? if >26.3 {
+    /*public void extractRenderState(GuiGraphicsExtractor context) {
+    *///? } else if >=26 {
     /*public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
     *///? } else {
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
@@ -167,7 +168,7 @@ public class WebViewScreen extends Screen {
                 int fw = getBrowserWidth();
                 int fh = getBrowserHeight();
                 //? if >=1.21.5 {
-                context.blit(RenderPipelines.GUI_TEXTURED, textureLocation, 0, 0, 0f, 0f, fw, fh, fw, fh);
+                context.blit(land.webgui.compat.Pipelines.GUI_TEXTURED, textureLocation, 0, 0, 0f, 0f, fw, fh, fw, fh);
                 //? } else {
                 /*context.blit(textureLocation, 0, 0, 0f, 0f, fw, fh, fw, fh);
                 *///? }
@@ -183,7 +184,9 @@ public class WebViewScreen extends Screen {
 
     //? if >=1.20.5 {
     @Override
-    //? if >=26 {
+    //? if >26.3 {
+    /*public void extractBackground(GuiGraphicsExtractor context) {
+    *///? } else if >=26 {
     /*public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
     *///? } else {
     public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float deltaTicks) {

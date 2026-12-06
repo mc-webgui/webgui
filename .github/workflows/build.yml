@@ -41,6 +41,9 @@ jobs:
             smoke: true
           - version: 26.3-neoforge
             smoke: true
+          # Against 26.4's release candidates until 26.4 is out (#63).
+          - version: 26.4-fabric
+            smoke: true
     steps:
       - uses: actions/checkout@v4
 

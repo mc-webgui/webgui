@@ -134,7 +134,7 @@ jobs:
           ./gradlew :1.20.1-fabric:build :1.21.1-fabric:build :1.21.11-fabric:build \
                     :1.21.1-neoforge:build :1.21.11-neoforge:build \
                     :26.1.2-neoforge:build :26.1.2-fabric:build :26.2-neoforge:build :26.2-fabric:build \
-                    :26.3-fabric:build :26.3-neoforge:build :paper:build --no-daemon
+                    :26.3-fabric:build :26.3-neoforge:build :26.4-fabric:build :paper:build --no-daemon
         env:
           GRADLE_OPTS: -Xmx2g
 
@@ -337,6 +337,24 @@ jobs:
           game-versions: '26.3'
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/26.3-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
+
+      # A beta until Minecraft 26.4 is out and the target builds against its release
+      # rather than a release candidate (#63). Listed under the candidate it was built
+      # against, the only 26.4 Modrinth knows of yet.
+      - name: Publish 26.4 Fabric to Modrinth
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: tDw1xQja
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-featured: false
+          name: WebGUI ${{ steps.meta.outputs.version }} (26.4 Fabric, beta)
+          version: ${{ steps.meta.outputs.version }}+mc26.4-fabric
+          version-type: beta
+          loaders: fabric
+          game-versions: '26.4-rc-1'
+          changelog: ${{ steps.notes.outputs.body }}
+          files: versions/26.4-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       # The Paper plugin, in the same project as the mod. Launchers filter by loader, so a
       # mod player is never offered it, and the server owner finds it next to the client mod
@@ -553,6 +571,21 @@ jobs:
           game-versions: '26.3'
           changelog: ${{ steps.notes.outputs.body }}
           files: versions/26.3-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
+
+      - name: Publish 26.4 Fabric to CurseForge
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && vars.CURSEFORGE_ID != ''
+        continue-on-error: true
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          name: WebGUI ${{ steps.meta.outputs.version }} (26.4 Fabric, beta)
+          version: ${{ steps.meta.outputs.version }}+mc26.4-fabric
+          version-type: beta
+          loaders: fabric
+          game-versions: '26.4-rc-1'
+          changelog: ${{ steps.notes.outputs.body }}
+          files: versions/26.4-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       # mc-publish can report success without actually creating a version (e.g.
       # a token lacking the "Create versions" scope). Confirm every version is
