@@ -85,6 +85,16 @@ public final class WebviewServerConfig {
     // and groups. Empty = none.
     private List<String> pageMetaKeys = new ArrayList<>();
 
+    // A full-screen page opened once a player has joined (rules, news, a welcome). Off while
+    // its url is empty.
+    private JoinPage joinPage = new JoinPage();
+
+    static final class JoinPage {
+        String url = "";
+        Boolean firstJoinOnly;
+        int delayTicks = 40;
+    }
+
     private static WebviewServerConfig instance = new WebviewServerConfig();
 
     private WebviewServerConfig() {}
@@ -135,6 +145,12 @@ public final class WebviewServerConfig {
             JsonArray metaKeys = new JsonArray();
             metaKeys.add("rank_color");
             o.add("pageMetaKeys", metaKeys);
+
+            JsonObject join = new JsonObject();
+            join.addProperty("url", "");
+            join.addProperty("firstJoinOnly", false);
+            join.addProperty("delayTicks", 40);
+            o.add("joinPage", join);
 
             String json = GSON.toJson(o);
             Files.writeString(examplePath(), json, StandardCharsets.UTF_8);
@@ -210,6 +226,9 @@ public final class WebviewServerConfig {
             }
         }
         pageMetaKeys = metaKeys;
+        if (joinPage == null) joinPage = new JoinPage();
+        joinPage.url = joinPage.url == null ? "" : joinPage.url.trim();
+        joinPage.delayTicks = Math.max(0, Math.min(20 * 60, joinPage.delayTicks));
         List<String> ids = new ArrayList<>();
         if (pagePlaceholders != null) {
             for (String p : pagePlaceholders) {
@@ -358,6 +377,24 @@ public final class WebviewServerConfig {
     public static List<String> pageMetaKeys() {
         List<String> k = instance.pageMetaKeys;
         return k == null ? List.of() : List.copyOf(k);
+    }
+
+    /** The page opened on join; empty when there is none. */
+    public static String joinPageUrl() {
+        JoinPage j = instance.joinPage;
+        return j == null || j.url == null ? "" : j.url.trim();
+    }
+
+    /** Whether the join page opens only on a player's first visit. */
+    public static boolean joinPageFirstJoinOnly() {
+        JoinPage j = instance.joinPage;
+        return j != null && j.firstJoinOnly != null && j.firstJoinOnly;
+    }
+
+    /** Ticks between joining (or the HUD opening) and the join page opening. */
+    public static int joinPageDelayTicks() {
+        JoinPage j = instance.joinPage;
+        return j == null ? 40 : j.delayTicks;
     }
 
     /** Newline-joined trusted origins, for compact transport to the client. */

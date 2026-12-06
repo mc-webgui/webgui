@@ -71,6 +71,19 @@ final class PaperConfig {
         Map<String, Product> products = new LinkedHashMap<>();
         // LuckPerms: meta keys a page may read, besides the prefix, suffix and groups. Empty = none.
         List<String> pageMetaKeys = new ArrayList<>();
+
+        // A full-screen page opened once a player has joined (rules, news, a welcome). Off while
+        // its url is empty. With AuthMe, it waits for the login.
+        JoinPage joinPage = new JoinPage();
+    }
+
+    /** The page opened on join. */
+    static final class JoinPage {
+        String url = "";
+        // Only on the player's first visit to the server.
+        Boolean firstJoinOnly;
+        // After joining, so the page comes after the auto HUD rather than with it.
+        int delayTicks = 40;
     }
 
     /** Something a page can buy. */
@@ -150,6 +163,11 @@ final class PaperConfig {
         d.loginPageUrl = d.loginPageUrl == null ? "" : d.loginPageUrl.trim();
         d.proxyServers = trimmed(d.proxyServers);
         d.pageMetaKeys = trimmed(d.pageMetaKeys);
+        if (d.joinPage == null) {
+            d.joinPage = new JoinPage();
+        }
+        d.joinPage.url = d.joinPage.url == null ? "" : d.joinPage.url.trim();
+        d.joinPage.delayTicks = Math.max(0, Math.min(20 * 60, d.joinPage.delayTicks));
         Map<String, Product> products = new LinkedHashMap<>();
         if (d.products != null) {
             d.products.forEach((id, product) -> {
@@ -281,8 +299,21 @@ final class PaperConfig {
         return List.copyOf(data.pageMetaKeys);
     }
 
+    /** The page opened on join; empty for none. */
+    String joinPageUrl() {
+        return data.joinPage.url;
+    }
+
+    boolean joinPageFirstJoinOnly() {
+        return data.joinPage.firstJoinOnly != null && data.joinPage.firstJoinOnly;
+    }
+
+    int joinPageDelayTicks() {
+        return data.joinPage.delayTicks;
+    }
+
     /** Whether a player without the mod would miss something here, which decides whether to tell them. */
     boolean usesPages() {
-        return !mainMenuUrl().isEmpty() || !deathScreenUrl().isEmpty() || (autoHudOnJoin() && !autoHudUrl().isEmpty());
+        return !mainMenuUrl().isEmpty() || !deathScreenUrl().isEmpty() || !joinPageUrl().isEmpty() || (autoHudOnJoin() && !autoHudUrl().isEmpty());
     }
 }

@@ -17,6 +17,8 @@ repositories {
     maven { url = 'https://repo.codemc.io/repository/maven-public/' }
     maven { url = 'https://repo.skriptlang.org/releases' }
     maven { url = 'https://repo.betonquest.org/betonquest/' }
+    maven { url = 'https://maven.citizensnpcs.co/repo' }
+    maven { url = 'https://maven.enginehub.org/repo/' }
 }
 
 sourceSets {
@@ -39,6 +41,12 @@ dependencies {
     compileOnly('me.pikamug.quests:quests-bukkit:5.3.3') { transitive = false }
     compileOnly('org.betonquest.betonquest:api:3.3.0') { transitive = false }
     compileOnly('org.betonquest.betonquest:core:3.3.0') { transitive = false }
+    compileOnly('net.citizensnpcs:citizensapi:2.0.37-SNAPSHOT') { transitive = false }
+    // WorldGuard: the session handler API used here is the same in every 7.0.x.
+    compileOnly('com.sk89q.worldguard:worldguard-core:7.0.9') { transitive = false }
+    compileOnly('com.sk89q.worldguard:worldguard-bukkit:7.0.9') { transitive = false }
+    compileOnly('com.sk89q.worldedit:worldedit-core:7.2.15') { transitive = false }
+    compileOnly('com.sk89q.worldedit:worldedit-bukkit:7.2.15') { transitive = false }
 
     // The same API in the tests, for the parts of the plugin that take Bukkit types or Gson.
     testImplementation 'io.papermc.paper:paper-api:1.20.1-R0.1-SNAPSHOT'

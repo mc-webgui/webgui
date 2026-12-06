@@ -37,13 +37,13 @@ Pages do not have to look like Minecraft: a tactical shooter and a city roleplay
 - **Full-screen GUI** — open any URL as a screen that closes with Esc
 - **HUD overlay** — transparent overlay on top of the game; toggle interactive mode with `` ` ``
 - **Screens in the world** — hang a page on a wall or over a spawn; every player sees it and clicks it with the crosshair, or, for a banner or a sign, lets clicks through to the world
-- **Auto HUD on join** — automatically shows a HUD overlay when a player connects
-- **Bound entities, blocks and items** — a right click on a villager, a lectern or a compass opens your page, which knows what it was opened from
+- **Auto HUD and a page on join** — a HUD overlay when a player connects, and a full-screen welcome or rules page after it, on every visit or only the first
+- **Bound entities, blocks and items** — a right click on a villager, a lectern or a compass opens your page, which knows what it was opened from; one command binds every block of a type or tag, and rules pick up items other plugins made (ExecutableItems, Oraxen, ItemsAdder and others)
 - **HUD hotkeys** — the HUD page registers keys of its own, like `J` for a journal, and hears them while the player plays
 - **Custom main menu** — players press `F6` to open your web page
 - **Live client data** — the mod pushes `window.webgui.client` (position, look direction, health, food, XP level, gamemode, dimension, server info) to the page at 20 TPS
 - **Signed tokens** — every URL the mod opens carries an HMAC-signed token so your backend can verify the player's identity
-- **Plugin integrations** — on Paper, pages show balances and sell through Vault, read ranks from LuckPerms (also on Fabric and NeoForge), send players across a Velocity or BungeeCord network, list quests from Quests or BetonQuest, replace AuthMe's chat login with a page, and Skript scripts open and answer pages
+- **Plugin integrations** — on Paper, pages show balances and sell through Vault, read ranks from LuckPerms (also on Fabric and NeoForge), send players across a Velocity or BungeeCord network, list quests from Quests or BetonQuest, replace AuthMe's chat login with a page, open pages from Citizens NPCs and WorldGuard regions, and Skript scripts open and answer pages
 - **Mod API** — other mods (Fabric or NeoForge) can open WebGUI overlays programmatically via `WebviewApi`
 
 ---

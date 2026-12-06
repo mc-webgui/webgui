@@ -27,6 +27,9 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     private PaperAssets assets;
     private Placeholders placeholders;
     private Bindings bindings;
+    private RuleBindings rules;
+    private NpcBindings npcs;
+    private RegionBindings regions;
     private WorldScreens screens;
     private PageRequests requests;
     private PermissionRequests permissions;
@@ -96,8 +99,16 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         getServer().getPluginManager().registerEvents(new DeathScreens(this), this);
         screens = new WorldScreens(this);
         screens.load();
+        rules = new RuleBindings(this);
+        rules.load();
         bindings = new Bindings(this);
         getServer().getPluginManager().registerEvents(bindings, this);
+        npcs = new NpcBindings(this);
+        npcs.load();
+        npcs.enable();
+        regions = new RegionBindings(this);
+        regions.load();
+        regions.enable();
         PluginCommand command = getCommand("webgui");
         if (command != null) {
             Commands commands = new Commands(this);
@@ -127,6 +138,9 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         assets.reload();
         // An item refused before may be allowed now, or still refused, which is worth saying again.
         bindings.items().forgetRefused();
+        rules.load();
+        npcs.load();
+        regions.load();
         if (auth != null) {
             auth.reload();
         }
@@ -230,6 +244,18 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
 
     Bindings bindings() {
         return bindings;
+    }
+
+    RuleBindings rules() {
+        return rules;
+    }
+
+    NpcBindings npcs() {
+        return npcs;
+    }
+
+    RegionBindings regions() {
+        return regions;
     }
 
     WorldScreens screens() {

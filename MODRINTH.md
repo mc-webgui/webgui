@@ -57,9 +57,9 @@ Opening a page is one command:
 /webgui hud @a webgui://hud.html
 ```
 
-Pages can also be bound to an entity, a block or an item, so right-clicking a villager opens your shop with that villager's context, a lectern opens the rules and a compass opens the quest log. Every URL the mod opens carries a signed token, so your backend knows which player is asking without a login screen. Players without the mod are told what they are missing instead of quietly seeing nothing.
+Pages can also be bound to an entity, a block or an item, so right-clicking a villager opens your shop with that villager's context, a lectern opens the rules and a compass opens the quest log. One command binds every block of a type or tag, rules open pages from items other plugins made (ExecutableItems, Oraxen, Nexo, ItemsAdder, MMOItems and others), and a welcome page can open when a player joins. Every URL the mod opens carries a signed token, so your backend knows which player is asking without a login screen. Players without the mod are told what they are missing instead of quietly seeing nothing.
 
-On Paper, pages work with the plugins you already run, with no backend of their own: a shop that sells through Vault, a rank card from LuckPerms, a server selector for a Velocity or BungeeCord network, a quest log from Quests or BetonQuest, a login page in place of AuthMe's chat commands, and Skript syntax to open pages and answer them. LuckPerms works on Fabric and NeoForge servers too.
+On Paper, pages work with the plugins you already run, with no backend of their own: a shop that sells through Vault, a rank card from LuckPerms, a server selector for a Velocity or BungeeCord network, a quest log from Quests or BetonQuest, a login page in place of AuthMe's chat commands, pages on Citizens NPCs and on entering WorldGuard regions, and Skript syntax to open pages and answer them. LuckPerms works on Fabric and NeoForge servers too.
 
 ## Compatibility
 

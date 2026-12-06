@@ -38,6 +38,7 @@ public final class WebGUIMod
             WebviewServerConfig.load();
             EntityBindingStore.load();
             BlockBindingStore.load();
+            RuleBindings.load();
             land.webgui.server.WorldScreenStore.load(server);
             land.webgui.server.WebviewAssets.reload();
         });
@@ -87,6 +88,7 @@ public final class WebGUIMod
         WebviewServerConfig.load();
         EntityBindingStore.load();
         BlockBindingStore.load();
+        RuleBindings.load();
         land.webgui.server.WorldScreenStore.load(event.getServer());
         land.webgui.server.WebviewAssets.reload();
     }

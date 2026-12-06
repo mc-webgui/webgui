@@ -20,6 +20,14 @@ import org.bukkit.inventory.ItemStack;
 final class BoundItems {
 
     static final String KEY = "webgui:url";
+    /** Where Bukkit's PersistentDataContainer lives in an item's custom data. */
+    static final String PDC = "PublicBukkitValues";
+
+    static String[] path(String[] root, String... rest) {
+        String[] out = java.util.Arrays.copyOf(root, root.length + rest.length);
+        System.arraycopy(rest, 0, out, root.length, rest.length);
+        return out;
+    }
 
     private final Logger logger;
     /** URLs refused once already, so a refused item does not fill the log on every click. */
@@ -43,11 +51,20 @@ final class BoundItems {
      * so a plain block or a stack of food costs nothing.
      */
     String url(ItemStack item) {
+        Map<String, Object> nbt = read(item);
+        return nbt == null ? null : url(nbt);
+    }
+
+    /**
+     * The item as the game saves it, in NBT; null for an item without data, or when this server
+     * cannot serialize items (said once).
+     */
+    Map<String, Object> read(ItemStack item) {
         if (item == null || item.getType().isAir() || item.getAmount() <= 0 || !item.hasItemMeta()) {
             return null;
         }
         try {
-            return url(item.serializeAsBytes());
+            return Nbt.read(item.serializeAsBytes());
         } catch (IOException | RuntimeException | LinkageError e) {
             if (!unreadable) {
                 unreadable = true;
@@ -60,13 +77,24 @@ final class BoundItems {
 
     /**
      * The URL in an item serialized as NBT: {@code components."minecraft:custom_data"."webgui:url"}
-     * from 1.20.5 on, {@code tag."webgui:url"} before.
+     * from 1.20.5 on, {@code tag."webgui:url"} before; in either, also under
+     * {@code PublicBukkitValues}, where Bukkit's {@code PersistentDataContainer} keeps what plugins
+     * set through it.
      */
     static String url(byte[] serialized) throws IOException {
-        Map<String, Object> item = Nbt.read(serialized);
-        String url = Nbt.string(item, "components", "minecraft:custom_data", KEY);
-        if (url == null) {
-            url = Nbt.string(item, "tag", KEY);
+        return url(Nbt.read(serialized));
+    }
+
+    static String url(Map<String, Object> item) {
+        String url = null;
+        for (String[] root : new String[][]{{"components", "minecraft:custom_data"}, {"tag"}}) {
+            url = Nbt.string(item, path(root, KEY));
+            if (url == null) {
+                url = Nbt.string(item, path(root, PDC, KEY));
+            }
+            if (url != null) {
+                break;
+            }
         }
         if (url == null) {
             return null;

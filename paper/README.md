@@ -10,11 +10,14 @@ User documentation: <https://webgui.space/guide/paper.html> and, for the plugins
 |---|---|
 | `WebGUIPaper` | The plugin: channels, page events, reload. |
 | `PaperConfig` | `plugins/WebGUI/server.json`, with the mod's field names. |
-| `Clients` | The handshake, what a client gets on join, and players without WebGUI. |
+| `Clients` | The handshake, what a client gets on join (the auto HUD and `joinPage`), and players without WebGUI. |
 | `Pages` | Everything sent to a client, with the player's signed token on page URLs. |
-| `Commands` | `/webgui gui`, `hud`, `emit`, `toast`, `bind`, `unbind`, `reload`, `status`. |
+| `Commands` | `/webgui gui`, `hud`, `emit`, `toast`, `bind`, `unbind`, `reload`, `status`; `bind blocktype`, `item`, `npc` and `region` in `RuleCommands`. |
 | `Bindings` | GUIs bound to entities (in each entity's persistent data) and blocks (in their chunk's), and opened by items. |
 | `BoundItems`, `Nbt` | Items whose custom data holds `webgui:url`, and the origins they may open. |
+| `RuleBindings`, `RuleCommands` | Pages for every block of a type or tag and for items matched by rule, with the matching shared with the mod (`../protocol`). |
+| `NpcBindings` | Pages bound to Citizens NPCs by id, heard only when Citizens is there. |
+| `RegionBindings` | Pages opened on entering or leaving WorldGuard regions, through a WorldGuard session handler. |
 | `PaperAssets`, `StarterPages` | Pages the server hosts, from `plugins/WebGUI/web/`, as `webgui://` URLs. |
 | `Placeholders` | PlaceholderAPI in page URLs and for `resolvePlaceholders`. |
 | `DeathScreens` | The death details sent to the page that replaces the death screen. |

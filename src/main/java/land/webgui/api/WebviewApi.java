@@ -116,6 +116,31 @@ public final class WebviewApi {
         return BlockBindingStore.get(at(level, pos));
     }
 
+    /**
+     * Binds every block of a type, or of a tag, to a WebGUI URL, in every dimension. A block bound
+     * by its position wins over this, and this wins over a bound item in the player's hand. The
+     * page gets the same as for a block bound by position.
+     *
+     * @param block             {@code minecraft:lectern}, or {@code #minecraft:signs} for a tag
+     * @param urlTemplate       URL to open, with the same placeholders as {@link #bindBlock}
+     * @param cancelInteraction if true, the block's own interaction is suppressed
+     * @throws IllegalArgumentException when {@code block} is not a block or tag id
+     */
+    public static void bindBlockType(String block, String urlTemplate, boolean cancelInteraction) {
+        String key = land.webgui.protocol.BlockTypeRules.normalize(block);
+        if (key == null) throw new IllegalArgumentException("not a block or tag id: " + block);
+        land.webgui.RuleBindings.blockTypes().put(new land.webgui.protocol.BlockTypeRules.Rule(key, null, urlTemplate, cancelInteraction));
+        land.webgui.RuleBindings.saveBlockTypes();
+    }
+
+    /** Removes the binding of a block type or tag made for every dimension; true when there was one. */
+    public static boolean unbindBlockType(String block) {
+        String key = land.webgui.protocol.BlockTypeRules.normalize(block);
+        if (key == null || !land.webgui.RuleBindings.blockTypes().remove(key, null)) return false;
+        land.webgui.RuleBindings.saveBlockTypes();
+        return true;
+    }
+
     private static BlockLocation at(Level level, BlockPos pos) {
         return new BlockLocation(Levels.dimension(level), pos.getX(), pos.getY(), pos.getZ());
     }

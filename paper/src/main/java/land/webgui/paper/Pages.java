@@ -55,9 +55,14 @@ final class Pages {
      * page, shown before AuthMe has logged them in.
      */
     boolean openUnsigned(Player player, String url) {
+        return openUnsigned(player, Protocol.MODE_GUI, url);
+    }
+
+    /** The same in either mode: also an empty HUD, {@code about:blank}, which has nothing to sign. */
+    boolean openUnsigned(Player player, int mode, String url) {
         String u = url == null ? "" : url.trim();
         send(player, Protocol.Channel.ENTITY_CONTEXT, new Payloads.EntityContext("null").encode());
-        return send(player, Protocol.Channel.OPEN_WEB, new Payloads.OpenWeb(Protocol.VERSION, Protocol.MODE_GUI, u).encode());
+        return send(player, Protocol.Channel.OPEN_WEB, new Payloads.OpenWeb(Protocol.VERSION, mode, u).encode());
     }
 
     /** Whether the player may have pages and tokens: always, unless AuthMe has not logged them in. */

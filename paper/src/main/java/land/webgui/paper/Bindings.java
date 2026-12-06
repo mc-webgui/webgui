@@ -8,6 +8,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import land.webgui.protocol.BlockTypeRules;
+import land.webgui.protocol.ItemRules;
 import land.webgui.protocol.Protocol;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -192,7 +194,14 @@ final class Bindings implements Listener {
         Player player = event.getPlayer();
         Block block = action == Action.RIGHT_CLICK_BLOCK ? event.getClickedBlock() : null;
         if (block != null) {
+            // This position first, then every block of its type or tag.
             Optional<Binding> found = get(block);
+            if (found.isEmpty()) {
+                BlockTypeRules.Rule rule = plugin.rules().blockType(block);
+                if (rule != null) {
+                    found = Optional.of(new Binding(rule.urlTemplate, rule.cancelInteraction));
+                }
+            }
             if (found.isPresent()) {
                 // A bound block wins over a bound item in either hand: it is what the player aimed
                 // at. It answers the main hand only, as an entity does; the off hand follows it.
@@ -221,14 +230,19 @@ final class Bindings implements Listener {
     }
 
     private void onItem(PlayerInteractEvent event, Player player, ItemStack item) {
-        String template = items.url(item);
-        if (template == null) {
+        if (item == null || item.getType().isAir()) {
             return;
         }
+        Map<String, Object> nbt = items.read(item);
+        String template = nbt == null ? null : BoundItems.url(nbt);
         String id = item.getType().getKey().toString();
+        if (template == null) {
+            onRuleItem(event, player, item, nbt, id);
+            return;
+        }
         // Placeholders first, PlaceholderAPI's included: the origin that counts is the one the
         // page would really open at, which a placeholder in the host could change.
-        String url = plugin.placeholders().expandUrl(player, fillPlayer(fillItem(template, id), player).trim());
+        String url = plugin.placeholders().expandUrl(player, fillPlayer(fillItem(template, id, ""), player).trim());
         if (!items.allowed(template, url, plugin.config().itemUrlOrigins())) {
             return;
         }
@@ -241,7 +255,27 @@ final class Bindings implements Listener {
         open(player, url, itemContextJson(id, itemName(item), item.getAmount()), template);
     }
 
-    private void open(Player player, String url, String contextJson, String what) {
+    /**
+     * An item without a URL of its own, matched by the server's item rules. Those are the
+     * server's own config, trusted like the rest of it, so itemUrlOrigins does not apply.
+     */
+    private void onRuleItem(PlayerInteractEvent event, Player player, ItemStack item, Map<String, Object> nbt, String id) {
+        ItemRules.Match match = plugin.rules().item(item, nbt);
+        if (match == null) {
+            return;
+        }
+        if (match.rule().cancel()) {
+            event.setCancelled(true);
+        }
+        if (!firstOpen(player)) {
+            return;
+        }
+        String template = match.rule().urlTemplate;
+        String url = plugin.placeholders().expandUrl(player, fillPlayer(fillItem(template, id, match.tagValue()), player).trim());
+        open(player, url, itemContextJson(id, itemName(item), item.getAmount()), template);
+    }
+
+    void open(Player player, String url, String contextJson, String what) {
         try {
             if (plugin.pages().open(player, Protocol.MODE_GUI, url, contextJson)) {
                 return;
@@ -255,7 +289,7 @@ final class Bindings implements Listener {
     }
 
     /** False when a page from a binding opened for this player a moment ago, from this same click. */
-    private boolean firstOpen(Player player) {
+    boolean firstOpen(Player player) {
         long now = System.currentTimeMillis();
         Long last = lastOpen.put(player.getUniqueId(), now);
         return last == null || now - last >= SAME_CLICK_MILLIS;
@@ -285,8 +319,9 @@ final class Bindings implements Listener {
                 .replace("{block_dimension}", dimension);
     }
 
-    static String fillItem(String template, String id) {
-        return template.replace("{item_id}", id);
+    /** {@code {item_id}}, and {@code {item_tag}}: the id an item rule matched the item by, or empty. */
+    static String fillItem(String template, String id, String tag) {
+        return template.replace("{item_id}", id).replace("{item_tag}", tag);
     }
 
     // getLocale is the client's own string, en_us as on the mod; locale() would rebuild it.

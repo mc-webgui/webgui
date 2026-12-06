@@ -114,6 +114,52 @@ public final class WebGUI {
         return plugin().bindings().get(block).map(Bindings.Binding::urlTemplate);
     }
 
+    /**
+     * Binds a page to every block of a type, or of a tag, in every world: right-clicking any of
+     * them opens {@code urlTemplate} as {@link #bindBlock} does. A block bound by its position
+     * wins over this, and this wins over a bound item in the player's hand. Saved in
+     * {@code plugins/WebGUI/block_type_bindings.json}.
+     *
+     * @param block {@code minecraft:lectern}, or {@code #minecraft:signs} for a tag
+     * @throws IllegalArgumentException when {@code block} is not a block or tag id
+     */
+    public static void bindBlockType(String block, String urlTemplate, boolean cancelInteraction) {
+        String key = land.webgui.protocol.BlockTypeRules.normalize(block);
+        if (key == null) {
+            throw new IllegalArgumentException("not a block or tag id: " + block);
+        }
+        RuleBindings rules = plugin().rules();
+        rules.blockTypes().put(new land.webgui.protocol.BlockTypeRules.Rule(key, null, urlTemplate, cancelInteraction));
+        rules.saveBlockTypes();
+    }
+
+    /** Removes the binding of a block type or tag made for every world; false when there was none. */
+    public static boolean unbindBlockType(String block) {
+        String key = land.webgui.protocol.BlockTypeRules.normalize(block);
+        RuleBindings rules = plugin().rules();
+        if (key == null || !rules.blockTypes().remove(key, null)) {
+            return false;
+        }
+        rules.saveBlockTypes();
+        return true;
+    }
+
+    /**
+     * Binds a page to a Citizens NPC by its id: right-clicking the NPC opens {@code urlTemplate} as
+     * a GUI, with the entity's details plus {@code npcId} and {@code npcName} as
+     * {@code webgui.entity}. {@code {npc_id}}, {@code {npc_name}} and the variables of
+     * {@link #bindEntity} are filled in at the click. Survives restarts and the NPC respawning;
+     * saved in {@code plugins/WebGUI/npc_bindings.json}. Does nothing while Citizens is absent.
+     */
+    public static void bindNpc(int npcId, String urlTemplate, boolean cancelInteraction) {
+        plugin().npcs().bind(npcId, new Bindings.Binding(urlTemplate, cancelInteraction));
+    }
+
+    /** Removes an NPC's binding; false when it had none. */
+    public static boolean unbindNpc(int npcId) {
+        return plugin().npcs().unbind(npcId);
+    }
+
     /** Whether the player's client speaks this server's WebGUI protocol. */
     public static boolean hasWebGUI(Player player) {
         return Clients.kind(player) == Clients.Kind.CURRENT;
