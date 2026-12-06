@@ -4,7 +4,7 @@ main: land.webgui.paper.WebGUIPaper
 api-version: '1.20'
 description: Server side of WebGUI for Paper. Players need the WebGUI client mod.
 website: https://webgui.space
-softdepend: [PlaceholderAPI]
+softdepend: [PlaceholderAPI, Vault, LuckPerms, AuthMe, Skript, BetonQuest, Quests, Citizens, WorldGuard]
 
 commands:
   webgui:

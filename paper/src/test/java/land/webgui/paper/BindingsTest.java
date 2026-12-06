@@ -46,7 +46,7 @@ class BindingsTest {
 
     @Test
     void itemPlaceholder() {
-        assertEquals("webgui://item.html?id=minecraft:compass", Bindings.fillItem("webgui://item.html?id={item_id}", "minecraft:compass"));
+        assertEquals("webgui://item.html?id=minecraft:compass", Bindings.fillItem("webgui://item.html?id={item_id}", "minecraft:compass", ""));
     }
 
     @Test

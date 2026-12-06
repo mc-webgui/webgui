@@ -61,6 +61,19 @@ final class Placeholders {
         return out.toString();
     }
 
+    /** Text with PlaceholderAPI's placeholders filled in for the player, as is when it is not installed. */
+    String expandText(Player player, String text) {
+        if (text == null || text.indexOf('%') < 0 || player == null || !available()) {
+            return text;
+        }
+        try {
+            return Papi.set(player, text);
+        } catch (RuntimeException | LinkageError e) {
+            plugin.getLogger().fine("Placeholders in " + text + " failed: " + e);
+            return text;
+        }
+    }
+
     /** One placeholder's value, or null when PlaceholderAPI does not know it. */
     String resolve(Player player, String id) {
         if (!available()) {

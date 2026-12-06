@@ -40,14 +40,41 @@ final class Pages {
      * @throws IllegalArgumentException when the URL, with its token, is longer than a client accepts
      */
     boolean open(Player player, int mode, String url) {
+        if (!loggedIn(player)) {
+            plugin.getLogger().fine("Not opening " + url + " for " + player.getName() + ": not logged in yet");
+            return false;
+        }
         byte[] open = new Payloads.OpenWeb(Protocol.VERSION, mode, withToken(player, url)).encode();
         // A page opened any other way has no entity behind it; clear what a bound one left.
         send(player, Protocol.Channel.ENTITY_CONTEXT, new Payloads.EntityContext("null").encode());
         return send(player, Protocol.Channel.OPEN_WEB, open);
     }
 
+    /**
+     * Opens a full-screen page with no token, for a player who may not have one yet: the login
+     * page, shown before AuthMe has logged them in.
+     */
+    boolean openUnsigned(Player player, String url) {
+        return openUnsigned(player, Protocol.MODE_GUI, url);
+    }
+
+    /** The same in either mode: also an empty HUD, {@code about:blank}, which has nothing to sign. */
+    boolean openUnsigned(Player player, int mode, String url) {
+        String u = url == null ? "" : url.trim();
+        send(player, Protocol.Channel.ENTITY_CONTEXT, new Payloads.EntityContext("null").encode());
+        return send(player, Protocol.Channel.OPEN_WEB, new Payloads.OpenWeb(Protocol.VERSION, mode, u).encode());
+    }
+
+    /** Whether the player may have pages and tokens: always, unless AuthMe has not logged them in. */
+    private boolean loggedIn(Player player) {
+        return !(plugin instanceof WebGUIPaper webgui) || webgui.loggedIn(player);
+    }
+
     /** Opens a page for an entity the player clicked, and tells it which, as {@code webgui.entity}. */
     boolean open(Player player, int mode, String url, String entityJson) {
+        if (!loggedIn(player)) {
+            return false;
+        }
         byte[] open = new Payloads.OpenWeb(Protocol.VERSION, mode, withToken(player, url)).encode();
         if (!send(player, Protocol.Channel.OPEN_WEB, open)) {
             return false;
@@ -66,6 +93,11 @@ final class Pages {
      * again, freshly signed, before the token runs out.
      */
     boolean mainMenu(Player player, String url) {
+        if (!loggedIn(player)) {
+            // Until they are in, the key brings the login page back, unsigned.
+            String login = plugin instanceof WebGUIPaper webgui ? webgui.config().loginPageUrl() : "";
+            return send(player, Protocol.Channel.MAIN_MENU, new Payloads.MainMenu(login).encode());
+        }
         String u = url == null ? "" : url.trim();
         mainMenus.sent(player.getUniqueId(), u, Instant.now().getEpochSecond());
         String signed = u.isEmpty() ? "" : withToken(player, u);
@@ -136,7 +168,7 @@ final class Pages {
 
     String withToken(Player player, String url) {
         String u = url == null ? "" : placeholders.expandUrl(player, url.trim());
-        if (u.isEmpty() || !config.enableTokens()) {
+        if (u.isEmpty() || !config.enableTokens() || !loggedIn(player)) {
             return u;
         }
         String token = SignedToken.create(config.tokenSecret(), player.getUniqueId(),

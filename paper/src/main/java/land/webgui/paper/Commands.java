@@ -33,6 +33,15 @@ import org.bukkit.entity.Player;
  * /webgui unbind entity &lt;entities&gt;
  * /webgui bind block &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;url&gt; [cancel_interaction]
  * /webgui unbind block &lt;x&gt; &lt;y&gt; &lt;z&gt;
+ * /webgui bind blocktype &lt;block|#tag&gt; &lt;url&gt; [cancel_interaction]
+ * /webgui unbind blocktype &lt;block|#tag&gt;
+ * /webgui bind item hand &lt;url&gt; [cancel_interaction]
+ * /webgui bind item list
+ * /webgui unbind item hand|&lt;number&gt;
+ * /webgui bind npc &lt;id|selected&gt; &lt;url&gt; [cancel_interaction]
+ * /webgui unbind npc &lt;id|selected&gt;
+ * /webgui bind region &lt;region&gt; &lt;url&gt; [enter|leave] [gui|hud]
+ * /webgui unbind region &lt;region&gt;
  * /webgui screen here &lt;id&gt; &lt;width&gt; &lt;height&gt; &lt;url&gt;
  * /webgui screen add &lt;id&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;facing&gt; &lt;width&gt; &lt;height&gt; &lt;url&gt;
  * /webgui screen remove|list|url|resolution|transparent|interactive|emit ...
@@ -91,7 +100,7 @@ final class Commands implements TabExecutor {
                     bind(sender, args);
                 } else if (kind.equals("block") && args.length >= 6) {
                     bindBlock(sender, args);
-                } else {
+                } else if (args.length < 2 || !new RuleCommands(plugin).bind(sender, Arrays.copyOfRange(args, 1, args.length))) {
                     return false;
                 }
             }
@@ -101,7 +110,7 @@ final class Commands implements TabExecutor {
                     unbind(sender, args[2]);
                 } else if (kind.equals("block") && args.length >= 5) {
                     unbindBlock(sender, args);
-                } else {
+                } else if (args.length < 2 || !new RuleCommands(plugin).unbind(sender, Arrays.copyOfRange(args, 1, args.length))) {
                     return false;
                 }
             }
@@ -479,7 +488,13 @@ final class Commands implements TabExecutor {
             return ScreenCommands.complete(plugin, Arrays.copyOfRange(args, 1, args.length));
         }
         if (args.length == 2 && (sub.equals("bind") || sub.equals("unbind"))) {
-            return filter(List.of("entity", "block"), args[1]);
+            return filter(List.of("entity", "block", "blocktype", "item", "npc", "region"), args[1]);
+        }
+        if (args.length >= 3 && (sub.equals("bind") || sub.equals("unbind"))) {
+            List<String> rule = RuleCommands.complete(sub.equals("bind"), Arrays.copyOfRange(args, 1, args.length));
+            if (rule != null) {
+                return rule;
+            }
         }
         if (args.length >= 3 && (sub.equals("bind") || sub.equals("unbind")) && args[1].equalsIgnoreCase("block")) {
             // <x> <y> <z>, then the URL and the flag as for an entity, two arguments later.

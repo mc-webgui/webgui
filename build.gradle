@@ -137,6 +137,9 @@ configurations {
 }
 
 dependencies {
+    // The LuckPerms mod's API, the same jar on Fabric and NeoForge and not remapped: compiled
+    // against, never shipped, and only touched once the LuckPerms mod is loaded.
+    compileOnly 'net.luckperms:api:5.4'
     // Its OpenGL dependencies exist for the AWT-canvas browser upstream provides, which is
     // the one thing a Minecraft integration can never use: ten megabytes for a class that is
     // never loaded.

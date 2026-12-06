@@ -12,6 +12,13 @@ repositories {
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
     // PlaceholderAPI, compiled against and never shipped: it is an optional plugin of its own.
     maven { url = 'https://repo.extendedclip.com/releases/' }
+    // The optional integrations, the same way: compiled against, never shipped.
+    maven { url = 'https://jitpack.io' }
+    maven { url = 'https://repo.codemc.io/repository/maven-public/' }
+    maven { url = 'https://repo.skriptlang.org/releases' }
+    maven { url = 'https://repo.betonquest.org/betonquest/' }
+    maven { url = 'https://maven.citizensnpcs.co/repo' }
+    maven { url = 'https://maven.enginehub.org/repo/' }
 }
 
 sourceSets {
@@ -25,6 +32,21 @@ dependencies {
     // since, so one jar built against it loads on every newer server.
     compileOnly 'io.papermc.paper:paper-api:1.20.1-R0.1-SNAPSHOT'
     compileOnly 'me.clip:placeholderapi:2.11.6'
+    compileOnly('com.github.MilkBowl:VaultAPI:1.7') { transitive = false }
+    compileOnly 'net.luckperms:api:5.4'
+    compileOnly('fr.xephi:authme-core:6.0.1') { transitive = false }
+    // The oldest Skript the syntax supports: its API is the one every newer version still has.
+    compileOnly('com.github.SkriptLang:Skript:2.10.2') { transitive = false }
+    compileOnly('me.pikamug.quests:quests-api:5.3.3') { transitive = false }
+    compileOnly('me.pikamug.quests:quests-bukkit:5.3.3') { transitive = false }
+    compileOnly('org.betonquest.betonquest:api:3.3.0') { transitive = false }
+    compileOnly('org.betonquest.betonquest:core:3.3.0') { transitive = false }
+    compileOnly('net.citizensnpcs:citizensapi:2.0.37-SNAPSHOT') { transitive = false }
+    // WorldGuard: the session handler API used here is the same in every 7.0.x.
+    compileOnly('com.sk89q.worldguard:worldguard-core:7.0.9') { transitive = false }
+    compileOnly('com.sk89q.worldguard:worldguard-bukkit:7.0.9') { transitive = false }
+    compileOnly('com.sk89q.worldedit:worldedit-core:7.2.15') { transitive = false }
+    compileOnly('com.sk89q.worldedit:worldedit-bukkit:7.2.15') { transitive = false }
 
     // The same API in the tests, for the parts of the plugin that take Bukkit types or Gson.
     testImplementation 'io.papermc.paper:paper-api:1.20.1-R0.1-SNAPSHOT'

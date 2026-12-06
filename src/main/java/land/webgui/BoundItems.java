@@ -22,6 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class BoundItems {
     static final String KEY = "webgui:url";
+    /** Where Bukkit's PersistentDataContainer lives in an item's custom data. */
+    static final String PDC = "PublicBukkitValues";
 
     /** URLs refused once already, so a refused item does not fill the log on every click. */
     private static final Map<String, Boolean> refused = new ConcurrentHashMap<>();
@@ -31,18 +33,25 @@ public final class BoundItems {
     /** The URL the item opens, or null when it opens none. */
     public static String url(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
+        // At the root of the custom data, or under PublicBukkitValues, where a Paper plugin's
+        // PersistentDataContainer puts it; such an item keeps it when it comes to a mod server.
         //? if >=1.21.5 {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data == null) return null;
-        String url = data.copyTag().getStringOr(KEY, "");
+        var tag = data.copyTag();
+        String url = tag.getStringOr(KEY, "");
+        if (url.isBlank()) url = tag.getCompoundOrEmpty(PDC).getStringOr(KEY, "");
         //? } else if >=1.20.5 {
         /*CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data == null) return null;
-        String url = data.copyTag().getString(KEY);
+        var tag = data.copyTag();
+        String url = tag.getString(KEY);
+        if (url.isBlank()) url = tag.getCompound(PDC).getString(KEY);
         *///? } else {
         /*CompoundTag tag = stack.getTag();
-        if (tag == null || !tag.contains(KEY, Tag.TAG_STRING)) return null;
+        if (tag == null) return null;
         String url = tag.getString(KEY);
+        if (url.isBlank()) url = tag.getCompound(PDC).getString(KEY);
         *///? }
         url = url.trim();
         return url.isEmpty() ? null : url;

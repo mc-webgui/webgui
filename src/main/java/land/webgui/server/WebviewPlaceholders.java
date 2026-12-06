@@ -24,9 +24,14 @@ public final class WebviewPlaceholders {
                 .replace("{block_dimension}", at.dimension()), player);
     }
 
-    /** For a page an item opens: which item, and the player. */
-    public static String resolveItem(String template, ServerPlayer player, String itemId) {
-        return player(template.replace("{item_id}", itemId), player);
+    /** For a page an item opens: which item, the id an item rule matched it by (or empty), and the player. */
+    public static String resolveItem(String template, ServerPlayer player, String itemId, String itemTag) {
+        return player(template.replace("{item_id}", itemId).replace("{item_tag}", itemTag), player);
+    }
+
+    /** For the page opened on join: whether this is the player's first visit, and the player. */
+    public static String resolveJoin(String template, ServerPlayer player, boolean firstJoin) {
+        return player(template.replace("{first_join}", Boolean.toString(firstJoin)), player);
     }
 
     private static String player(String template, ServerPlayer player) {

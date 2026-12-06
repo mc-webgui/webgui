@@ -10,7 +10,9 @@ import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Logger;
 
 /**
@@ -56,6 +58,43 @@ final class PaperConfig {
         // and every page gets that player's signed token: an item may not send it just anywhere.
         // Empty = webgui:// pages only.
         List<String> itemUrlOrigins = new ArrayList<>();
+
+        // Integrations: each setting matters only when its plugin is installed.
+        // AuthMe: the page a player who has not logged in yet is shown instead of the chat
+        // prompt. Empty = AuthMe's own chat prompt only.
+        String loginPageUrl = "webgui://login.html";
+        // Velocity or BungeeCord: the servers a page may send the player to. ["*"] = any server
+        // the proxy has. Empty = none.
+        List<String> proxyServers = new ArrayList<>();
+        // Vault: what a page may sell, by id. The server takes the money and runs the commands;
+        // the page only names the product.
+        Map<String, Product> products = new LinkedHashMap<>();
+        // LuckPerms: meta keys a page may read, besides the prefix, suffix and groups. Empty = none.
+        List<String> pageMetaKeys = new ArrayList<>();
+
+        // A full-screen page opened once a player has joined (rules, news, a welcome). Off while
+        // its url is empty. With AuthMe, it waits for the login.
+        JoinPage joinPage = new JoinPage();
+    }
+
+    /** The page opened on join. */
+    static final class JoinPage {
+        String url = "";
+        // Only on the player's first visit to the server.
+        Boolean firstJoinOnly;
+        // After joining, so the page comes after the auto HUD rather than with it.
+        int delayTicks = 40;
+    }
+
+    /** Something a page can buy. */
+    static final class Product {
+        double price;
+        String name = "";
+        String description = "";
+        // Needed to buy it; empty = anyone.
+        String permission = "";
+        // Run from the console once paid, with {player_name} and {player_uuid} filled in.
+        List<String> commands = new ArrayList<>();
     }
 
     private final Path path;
@@ -121,6 +160,31 @@ final class PaperConfig {
         d.pagePlaceholders = ids;
         d.trustedCommandOrigins = trimmed(d.trustedCommandOrigins);
         d.itemUrlOrigins = trimmed(d.itemUrlOrigins);
+        d.loginPageUrl = d.loginPageUrl == null ? "" : d.loginPageUrl.trim();
+        d.proxyServers = trimmed(d.proxyServers);
+        d.pageMetaKeys = trimmed(d.pageMetaKeys);
+        if (d.joinPage == null) {
+            d.joinPage = new JoinPage();
+        }
+        d.joinPage.url = d.joinPage.url == null ? "" : d.joinPage.url.trim();
+        d.joinPage.delayTicks = Math.max(0, Math.min(20 * 60, d.joinPage.delayTicks));
+        Map<String, Product> products = new LinkedHashMap<>();
+        if (d.products != null) {
+            d.products.forEach((id, product) -> {
+                if (id == null || id.isBlank() || product == null) {
+                    return;
+                }
+                if (!(product.price >= 0) || Double.isInfinite(product.price)) {
+                    throw new JsonParseException("product " + id + " has a price below zero");
+                }
+                product.name = product.name == null ? "" : product.name;
+                product.description = product.description == null ? "" : product.description;
+                product.permission = product.permission == null ? "" : product.permission.trim();
+                product.commands = trimmed(product.commands);
+                products.put(id.trim(), product);
+            });
+        }
+        d.products = products;
     }
 
     /** The list without blank entries and with the rest trimmed; empty for a missing list. */
@@ -215,8 +279,41 @@ final class PaperConfig {
         return List.copyOf(data.itemUrlOrigins);
     }
 
+    /** The page shown to a player AuthMe has not logged in yet; empty for none. */
+    String loginPageUrl() {
+        return data.loginPageUrl;
+    }
+
+    /** Servers behind the proxy a page may send a player to; {@code *} for any. */
+    List<String> proxyServers() {
+        return List.copyOf(data.proxyServers);
+    }
+
+    /** What pages may sell, by id, in the file's order. */
+    Map<String, Product> products() {
+        return java.util.Collections.unmodifiableMap(data.products);
+    }
+
+    /** LuckPerms meta keys a page may read. */
+    List<String> pageMetaKeys() {
+        return List.copyOf(data.pageMetaKeys);
+    }
+
+    /** The page opened on join; empty for none. */
+    String joinPageUrl() {
+        return data.joinPage.url;
+    }
+
+    boolean joinPageFirstJoinOnly() {
+        return data.joinPage.firstJoinOnly != null && data.joinPage.firstJoinOnly;
+    }
+
+    int joinPageDelayTicks() {
+        return data.joinPage.delayTicks;
+    }
+
     /** Whether a player without the mod would miss something here, which decides whether to tell them. */
     boolean usesPages() {
-        return !mainMenuUrl().isEmpty() || !deathScreenUrl().isEmpty() || (autoHudOnJoin() && !autoHudUrl().isEmpty());
+        return !mainMenuUrl().isEmpty() || !deathScreenUrl().isEmpty() || !joinPageUrl().isEmpty() || (autoHudOnJoin() && !autoHudUrl().isEmpty());
     }
 }

@@ -12,6 +12,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 //? if fabric {
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -31,7 +32,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * Right clicks on bound blocks and with bound items, the way {@link EntityInteractionListener}
  * handles bound entities.
  *
- * <p>A bound block wins over a bound item in the hand: the block is what the player aimed at.
+ * <p>A bound block wins over a bound item in the hand: the block is what the player aimed at. A
+ * block bound by its position wins over one bound by its type or tag.
  */
 public final class BlockItemInteractionListener {
 
@@ -56,13 +58,20 @@ public final class BlockItemInteractionListener {
      */
     private static Outcome onBlock(ServerPlayer player, Level level, InteractionHand hand, BlockPos pos) {
         BlockLocation at = new BlockLocation(Levels.dimension(level), pos.getX(), pos.getY(), pos.getZ());
-        var bound = BlockBindingStore.get(at);
-        if (bound.isPresent()) {
+        // This position first, then every block of its type or tag, then the item in the hand.
+        EntityBinding b = BlockBindingStore.get(at).orElse(null);
+        String blockId = null;
+        if (b == null) {
+            BlockState state = level.getBlockState(pos);
+            blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+            var rule = RuleBindings.blockType(state, blockId, at.dimension());
+            if (rule != null) b = new EntityBinding(rule.urlTemplate, rule.cancelInteraction);
+        }
+        if (b != null) {
             // The main hand only, as for entities: the off hand fires right after it.
             if (hand != InteractionHand.MAIN_HAND) return Outcome.BOUND_BLOCK;
-            if (!firstOpen(player)) return bound.get().cancelInteraction() ? Outcome.OPENED_CANCEL : Outcome.OPENED_PASS;
-            EntityBinding b = bound.get();
-            String blockId = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
+            if (!firstOpen(player)) return b.cancelInteraction() ? Outcome.OPENED_CANCEL : Outcome.OPENED_PASS;
+            if (blockId == null) blockId = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
             String url = WebviewPlaceholders.resolveBlock(b.urlTemplate(), player, at, blockId);
             WebviewNetworking.openGuiWithContext(player, url, WebviewEntityContext.blockJson(at, blockId));
             return b.cancelInteraction() ? Outcome.OPENED_CANCEL : Outcome.OPENED_PASS;
@@ -70,14 +79,24 @@ public final class BlockItemInteractionListener {
         return onItem(player, hand) ? Outcome.OPENED_CANCEL : Outcome.NONE;
     }
 
-    /** A right click with an item in the given hand; true when it opened a page. */
+    /** A right click with an item in the given hand; true when the item's own use is to be stopped. */
     private static boolean onItem(ServerPlayer player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        String template = BoundItems.url(stack);
-        if (template == null) return false;
         String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        String template = BoundItems.url(stack);
+        if (template == null) {
+            // No URL of its own: the server's rules, which are trusted like the rest of its
+            // config, so itemUrlOrigins does not apply.
+            var match = RuleBindings.item(stack);
+            if (match == null) return false;
+            if (firstOpen(player)) {
+                String url = WebviewPlaceholders.resolveItem(match.rule().urlTemplate, player, itemId, match.tagValue());
+                WebviewNetworking.openGuiWithContext(player, url, WebviewEntityContext.itemJson(stack));
+            }
+            return match.rule().cancel();
+        }
         // Checked filled in: where the page really goes is what has to be allowed.
-        String url = WebviewPlaceholders.resolveItem(template, player, itemId);
+        String url = WebviewPlaceholders.resolveItem(template, player, itemId, "");
         if (!BoundItems.allowed(url)) return false;
         if (!firstOpen(player)) return true;
         WebviewNetworking.openGuiWithContext(player, url, WebviewEntityContext.itemJson(stack));

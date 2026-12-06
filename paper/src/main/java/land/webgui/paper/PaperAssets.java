@@ -48,6 +48,10 @@ final class PaperAssets {
                 writeStarter(root.resolve("index.html"), StarterPages.INDEX);
                 writeStarter(root.resolve("hud.html"), StarterPages.HUD);
             }
+            // A server that has AuthMe gets a login page to start from, unless it named its own.
+            if (AuthRequests.present() && "webgui://login.html".equals(config.loginPageUrl())) {
+                writeStarter(root.resolve("login.html"), StarterPages.LOGIN);
+            }
         } catch (IOException e) {
             plugin.getLogger().warning("Could not create " + root + ": " + e.getMessage());
         }

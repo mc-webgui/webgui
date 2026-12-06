@@ -160,6 +160,8 @@ public final class WebviewCommands {
                                                         }))))
                                 .then(Commands.literal("bind")
                                         .then(bindBlock())
+                                        .then(RuleBindingCommands.bindBlockType(registryAccess))
+                                        .then(RuleBindingCommands.bindItem())
                                         .then(Commands.literal("entity")
                                                 .then(Commands.argument("selector", EntityArgument.entities())
                                                         .then(Commands.argument("url", land.webgui.compat.Args.string())
@@ -169,6 +171,8 @@ public final class WebviewCommands {
                                                                                 BoolArgumentType.getBool(ctx, "cancel_interaction"))))))))
                                 .then(Commands.literal("unbind")
                                         .then(unbindBlock())
+                                        .then(RuleBindingCommands.unbindBlockType(registryAccess))
+                                        .then(RuleBindingCommands.unbindItem())
                                         .then(Commands.literal("entity")
                                                 .then(Commands.argument("selector", EntityArgument.entities())
                                                         .executes(ctx -> {
@@ -190,6 +194,7 @@ public final class WebviewCommands {
                                             String msg = WebviewServerConfig.reload();
                                             EntityBindingStore.load();
                                             BlockBindingStore.load();
+                                            RuleBindings.load();
                                             BoundItems.forgetRefused();
                                             // Every setting the client holds a copy of has to be
                                             // pushed again, or online players keep the old one.
@@ -239,6 +244,8 @@ public final class WebviewCommands {
                                                 }))))
                         .then(Commands.literal("bind")
                                 .then(bindBlock())
+                                .then(RuleBindingCommands.bindBlockType(event.getBuildContext()))
+                                .then(RuleBindingCommands.bindItem())
                                 .then(Commands.literal("entity")
                                         .then(Commands.argument("selector", EntityArgument.entities())
                                                 .then(Commands.argument("url", land.webgui.compat.Args.string())
@@ -248,6 +255,8 @@ public final class WebviewCommands {
                                                                         BoolArgumentType.getBool(ctx, "cancel_interaction"))))))))
                         .then(Commands.literal("unbind")
                                 .then(unbindBlock())
+                                .then(RuleBindingCommands.unbindBlockType(event.getBuildContext()))
+                                .then(RuleBindingCommands.unbindItem())
                                 .then(Commands.literal("entity")
                                         .then(Commands.argument("selector", EntityArgument.entities())
                                                 .executes(ctx -> {
@@ -269,6 +278,7 @@ public final class WebviewCommands {
                                     String msg = WebviewServerConfig.reload();
                                     EntityBindingStore.load();
                                     BlockBindingStore.load();
+                                    RuleBindings.load();
                                     BoundItems.forgetRefused();
                                     // Every setting the client holds a copy of has to be pushed
                                     // again, or online players keep the old one.

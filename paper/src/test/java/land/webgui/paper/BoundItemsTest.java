@@ -42,6 +42,29 @@ class BoundItemsTest {
     }
 
     @Test
+    void readsPersistentDataContainer() throws IOException {
+        // What a plugin's meta.getPersistentDataContainer().set(webgui:url, ...) leaves in the item.
+        byte[] item = gzip(root(out -> {
+            string(out, "id", "minecraft:compass");
+            compound(out, "components", c -> compound(c, "minecraft:custom_data",
+                    d -> compound(d, "PublicBukkitValues", p -> string(p, "webgui:url", "webgui://quests.html"))));
+        }));
+        assertEquals("webgui://quests.html", BoundItems.url(item));
+        byte[] legacy = gzip(root(out -> compound(out, "tag",
+                t -> compound(t, "PublicBukkitValues", p -> string(p, "webgui:url", "webgui://old.html")))));
+        assertEquals("webgui://old.html", BoundItems.url(legacy));
+    }
+
+    @Test
+    void theRootWinsOverThePersistentDataContainer() throws IOException {
+        byte[] item = gzip(root(out -> compound(out, "components", c -> compound(c, "minecraft:custom_data", d -> {
+            compound(d, "PublicBukkitValues", p -> string(p, "webgui:url", "webgui://pdc.html"));
+            string(d, "webgui:url", "webgui://root.html");
+        }))));
+        assertEquals("webgui://root.html", BoundItems.url(item));
+    }
+
+    @Test
     void readsLegacyTag() throws IOException {
         // 1.20.1 to 1.20.4: {id, Count, tag: {...}, DataVersion}
         byte[] item = gzip(root(out -> {
