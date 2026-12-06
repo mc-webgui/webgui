@@ -26,7 +26,7 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     private RateLimiter limiter;
     private PaperAssets assets;
     private Placeholders placeholders;
-    private EntityBindings bindings;
+    private Bindings bindings;
     private WorldScreens screens;
 
     static WebGUIPaper instance() {
@@ -59,7 +59,7 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         getServer().getPluginManager().registerEvents(new DeathScreens(this), this);
         screens = new WorldScreens(this);
         screens.load();
-        bindings = new EntityBindings(this);
+        bindings = new Bindings(this);
         getServer().getPluginManager().registerEvents(bindings, this);
         PluginCommand command = getCommand("webgui");
         if (command != null) {
@@ -85,6 +85,8 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     void reload() {
         config.load();
         assets.reload();
+        // An item refused before may be allowed now, or still refused, which is worth saying again.
+        bindings.items().forgetRefused();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (clients.greeted(player)) {
                 clients.sendConfig(player);
@@ -175,7 +177,7 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         return placeholders;
     }
 
-    EntityBindings bindings() {
+    Bindings bindings() {
         return bindings;
     }
 

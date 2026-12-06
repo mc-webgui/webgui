@@ -42,7 +42,7 @@ public final class WebviewPageToClientBridge {
                     if (screen != null) {
                         dispatchFromScreen(screen, request, callback);
                     } else {
-                        dispatch(frame, request, callback);
+                        dispatch(browser != null ? browser.getIdentifier() : -1, frame, request, callback);
                     }
                 } catch (Throwable t) {
                     WebGUIMod.LOGGER.warn("[webgui page→game] handler error", t);
@@ -56,7 +56,7 @@ public final class WebviewPageToClientBridge {
         WebBrowser.client().addMessageRouter(router);
     }
 
-    private static void dispatch(CefFrame frame, String request, CefQueryCallback callback) {
+    private static void dispatch(int browserId, CefFrame frame, String request, CefQueryCallback callback) {
         if (request == null || request.isBlank()) {
             callback.failure(-2, "empty request");
             return;
@@ -114,6 +114,23 @@ public final class WebviewPageToClientBridge {
                     callback.failure(-6, refused);
                     return;
                 }
+            }
+            // Keys the HUD page listens for while it does not have the keyboard. Answered
+            // here, with whether the key was taken, rather than forwarded anywhere.
+            case "hotkey" -> {
+                String op = string(obj, "op");
+                String id = string(obj, "id");
+                if ("unregister".equals(op)) {
+                    PageHotkeys.unregister(browserId, id);
+                    callback.success("true");
+                } else {
+                    String refused = PageHotkeys.register(browserId, id, string(obj, "key"));
+                    if (refused != null) {
+                        WebGUIMod.LOGGER.debug("[webgui] hotkey {} refused: {}", id, refused);
+                    }
+                    callback.success(refused == null ? "true" : "false");
+                }
+                return;
             }
             case "close" -> {
                 Minecraft mc = Minecraft.getInstance();
@@ -232,6 +249,11 @@ public final class WebviewPageToClientBridge {
                 callback.failure(-7, "not available to a page on a screen in the world");
                 return;
             }
+            // Only the HUD page gets keys; a screen's registerHotkey resolves to false.
+            case "hotkey" -> {
+                callback.success("false");
+                return;
+            }
             default -> {
                 // Set here, whatever the page put there: the server must be able to trust it.
                 obj.addProperty("screen", screen);
@@ -250,6 +272,11 @@ public final class WebviewPageToClientBridge {
 
     /** How near a screen the player must be to hear the sounds its page plays. */
     private static final double SCREEN_SOUND_RANGE = 16;
+
+    private static String string(JsonObject obj, String name) {
+        var value = obj.get(name);
+        return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
+    }
 
     private static JsonObject tryParseObject(String text) {
         try {

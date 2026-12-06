@@ -46,6 +46,9 @@ public final class WebGUIClientConfig {
     /** Whether a page may start audio or video without the player touching it first. */
     private boolean allowPageAutoplay = false;
 
+    /** Whether the HUD page may listen for keys of its own while the player plays. */
+    private boolean pageHotkeys = true;
+
     /** How close, in blocks, a screen in the world has to be before its page is loaded. */
     private int screenDistance = 48;
 
@@ -152,6 +155,18 @@ public final class WebGUIClientConfig {
             return;
         }
         instance.allowPageAutoplay = value;
+        save();
+    }
+
+    public static boolean pageHotkeys() {
+        return instance.pageHotkeys;
+    }
+
+    public static void setPageHotkeys(boolean value) {
+        if (instance.pageHotkeys == value) {
+            return;
+        }
+        instance.pageHotkeys = value;
         save();
     }
 

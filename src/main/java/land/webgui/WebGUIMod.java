@@ -36,10 +36,12 @@ public final class WebGUIMod
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             WebviewServerConfig.load();
             EntityBindingStore.load();
+            BlockBindingStore.load();
             land.webgui.server.WorldScreenStore.load(server);
             land.webgui.server.WebviewAssets.reload();
         });
         EntityInteractionListener.register();
+        BlockItemInteractionListener.register();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             WebGUIUpdateChecker.checkAsync();
         });
@@ -56,6 +58,7 @@ public final class WebGUIMod
         // only inside registerPayloadTypes (see the note there).
         WebviewNetworking.registerPayloadTypes(modBus);
         EntityInteractionListener.register();
+        BlockItemInteractionListener.register();
         WebviewCommands.register();
         WebviewJoinHud.register();
         land.webgui.server.WebviewDeathListener.register();
@@ -77,6 +80,7 @@ public final class WebGUIMod
     private void onServerStarting(ServerStartingEvent event) {
         WebviewServerConfig.load();
         EntityBindingStore.load();
+        BlockBindingStore.load();
         land.webgui.server.WorldScreenStore.load(event.getServer());
         land.webgui.server.WebviewAssets.reload();
     }

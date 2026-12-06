@@ -151,6 +151,7 @@ public final class WebGUIClient
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             WebHudOverlay.tickCursor(client);
             WebGUIKeys.tick(client);
+            PageHotkeys.tick(client);
             WebviewClientBridge.tick(client);
             land.webgui.screen.WorldScreens.tick(client);
         });
@@ -188,6 +189,7 @@ public final class WebGUIClient
         land.webgui.screen.WorldScreens.clear();
         WebGUIMainMenuUrl.setUrl("");
         WebGUITrustedOrigins.clear();
+        PageHotkeys.clear();
         WebGUIDeathScreen.clear();
         WebGUIHandshake.clear();
         WebGUIAssetCache.clear();
@@ -292,6 +294,7 @@ public final class WebGUIClient
         land.webgui.screen.WorldScreens.clear();
         WebGUIMainMenuUrl.setUrl("");
         WebGUITrustedOrigins.clear();
+        PageHotkeys.clear();
         WebGUIDeathScreen.clear();
         WebGUIHandshake.clear();
         WebGUIAssetCache.clear();
@@ -361,6 +364,7 @@ public final class WebGUIClient
         Minecraft mc = Minecraft.getInstance();
         WebHudOverlay.tickCursor(mc);
         WebGUIKeys.tick(mc);
+        PageHotkeys.tick(mc);
         WebviewClientBridge.tick(mc);
         land.webgui.screen.WorldScreens.tick(mc);
     }

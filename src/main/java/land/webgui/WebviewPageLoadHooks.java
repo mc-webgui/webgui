@@ -13,6 +13,9 @@ public final class WebviewPageLoadHooks {
 
             @Override
             public void onLoadStart(WebBrowser browser, String url) {
+                // Whatever keys the page that was here registered went with it.
+                PageHotkeys.onLoadStart(browser);
+
                 WebBrowser active = WebSession.browser();
                 if (active == null || browser != active) return;
 

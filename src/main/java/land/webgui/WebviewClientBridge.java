@@ -3,7 +3,9 @@ package land.webgui;
 import land.webgui.browser.WebBrowser;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
@@ -54,25 +56,59 @@ public final class WebviewClientBridge {
 
         JsonObject payload = buildPayload(client, player);
         String clientJson = GSON.toJson(payload);
-        String entityLiteral = (pendingEntityContextJson != null && !pendingEntityContextJson.equals("null"))
+        String contextLiteral = (pendingEntityContextJson != null && !pendingEntityContextJson.equals("null"))
                 ? pendingEntityContextJson : "null";
-        String dedupKey = clientJson + "|entity=" + entityLiteral;
+        String dedupKey = clientJson + "|context=" + contextLiteral;
         if (!ignoreDedup && dedupKey.equals(lastSentJson)) return;
         lastSentJson = dedupKey;
+
+        // What the page was opened from: an entity, a block or an item, told apart by the
+        // block's and the item's "kind". At most one of the three is set, the others are null.
+        String kind = contextKind(pendingEntityContextJson);
+        String entityLiteral = kind.equals("entity") ? contextLiteral : "null";
+        String blockLiteral  = kind.equals("block")  ? contextLiteral : "null";
+        String itemLiteral   = kind.equals("item")   ? contextLiteral : "null";
 
         String js = "(function(){"
                 + "var c=" + clientJson + ";"
                 + "var e=" + entityLiteral + ";"
+                + "var b=" + blockLiteral + ";"
+                + "var i=" + itemLiteral + ";"
                 + "if(typeof window.webgui==='undefined')window.webgui={};"
                 + "window.webgui.entity=e;"
+                + "window.webgui.block=b;"
+                + "window.webgui.item=i;"
                 + "window.webgui.client=c;"
                 + "try{window.dispatchEvent(new CustomEvent('webgui:entity',{detail:e}));}catch(ex){}"
+                + "try{window.dispatchEvent(new CustomEvent('webgui:block',{detail:b}));}catch(ex){}"
+                + "try{window.dispatchEvent(new CustomEvent('webgui:item',{detail:i}));}catch(ex){}"
                 + "try{window.dispatchEvent(new CustomEvent('webgui:client',{detail:c}));}catch(ex){}"
                 + "if(typeof window.webgui.onClientInfo==='function')try{window.webgui.onClientInfo(c);}catch(ex){console.error(ex);}"
                 + "})();";
 
         if (hasMain) executeJs(main, js);
         if (hasHud)  executeJs(hud,  js);
+    }
+
+    /**
+     * Which of entity, block or item a context is: {@code "block"} or {@code "item"} when it says
+     * so, {@code "entity"} otherwise (an entity's context has never carried a kind), and
+     * {@code "none"} when there is no context or it is not an object.
+     */
+    static String contextKind(String json) {
+        if (json == null || json.equals("null")) return "none";
+        try {
+            JsonElement parsed = JsonParser.parseString(json);
+            if (!parsed.isJsonObject()) return "none";
+            JsonElement kind = parsed.getAsJsonObject().get("kind");
+            if (kind != null && kind.isJsonPrimitive()) {
+                String k = kind.getAsString();
+                if (k.equals("block") || k.equals("item")) return k;
+            }
+            return "entity";
+        } catch (RuntimeException e) {
+            return "none";
+        }
     }
 
     private static void executeJs(WebBrowser browser, String js) {

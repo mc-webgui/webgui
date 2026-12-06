@@ -1,10 +1,15 @@
 package land.webgui.api;
 
+import land.webgui.BlockBindingStore;
 import land.webgui.EntityBindingStore;
 import land.webgui.WebviewNetworking;
+import land.webgui.compat.Levels;
+import land.webgui.server.BlockLocation;
 import land.webgui.server.EntityBinding;
 import land.webgui.server.WebviewServerEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -81,6 +86,38 @@ public final class WebviewApi {
     /** Returns the entity binding for the given UUID, if one exists. */
     public static Optional<EntityBinding> getEntityBinding(UUID entityUuid) {
         return EntityBindingStore.get(entityUuid);
+    }
+
+    /**
+     * Binds a block to a WebGUI URL. When a player right-clicks the block, the GUI opens, and the
+     * page finds the block in {@code window.webgui.block}.
+     *
+     * <p>The binding is the position's, not the block's: it survives the block being broken and
+     * placed again, and stays behind when it is moved.
+     *
+     * @param level             the level the block is in
+     * @param pos               where the block is
+     * @param urlTemplate       URL to open; supports {block_pos}, {block_id}, {block_dimension},
+     *                          {player_name}, {player_uuid}, {player_language} placeholders
+     * @param cancelInteraction if true, the block's own interaction (a lectern opening, a door
+     *                          swinging) is suppressed
+     */
+    public static void bindBlock(Level level, BlockPos pos, String urlTemplate, boolean cancelInteraction) {
+        BlockBindingStore.bind(at(level, pos), new EntityBinding(urlTemplate, cancelInteraction));
+    }
+
+    /** Removes the WebGUI binding for the block at the given position. */
+    public static void unbindBlock(Level level, BlockPos pos) {
+        BlockBindingStore.unbind(at(level, pos));
+    }
+
+    /** Returns the binding of the block at the given position, if one exists. */
+    public static Optional<EntityBinding> getBlockBinding(Level level, BlockPos pos) {
+        return BlockBindingStore.get(at(level, pos));
+    }
+
+    private static BlockLocation at(Level level, BlockPos pos) {
+        return new BlockLocation(Levels.dimension(level), pos.getX(), pos.getY(), pos.getZ());
     }
 
     /** Maximum URL length accepted by the mod (16 384 characters). */

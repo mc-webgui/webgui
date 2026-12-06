@@ -88,7 +88,9 @@ public final class WebGUIUpdateChecker {
         if (found == null || player == null || !WebviewServerConfig.updateNotifyInChat()) {
             return;
         }
-        //? if >=1.21.5 {
+        //? if >26.3 {
+        /*boolean operator = net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS.check(player.permissions());
+        *///? } else if >=1.21.5 {
         boolean operator = net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(player.permissions());
         //? } else {
         /*boolean operator = player.hasPermissions(2);

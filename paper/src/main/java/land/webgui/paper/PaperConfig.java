@@ -51,6 +51,11 @@ final class PaperConfig {
         int assetBytesPerSecond = 4 * 1024 * 1024;
         // PlaceholderAPI placeholders a page may ask the value of. Empty = none.
         List<String> pagePlaceholders = new ArrayList<>();
+        // Origins (scheme://host[:port]) an item's "webgui:url" may open, besides the server's own
+        // webgui:// pages. Anyone in creative can make such an item and hand it to someone else,
+        // and every page gets that player's signed token: an item may not send it just anywhere.
+        // Empty = webgui:// pages only.
+        List<String> itemUrlOrigins = new ArrayList<>();
     }
 
     private final Path path;
@@ -114,15 +119,21 @@ final class PaperConfig {
             }
         }
         d.pagePlaceholders = ids;
-        List<String> origins = new ArrayList<>();
-        if (d.trustedCommandOrigins != null) {
-            for (String o : d.trustedCommandOrigins) {
+        d.trustedCommandOrigins = trimmed(d.trustedCommandOrigins);
+        d.itemUrlOrigins = trimmed(d.itemUrlOrigins);
+    }
+
+    /** The list without blank entries and with the rest trimmed; empty for a missing list. */
+    private static List<String> trimmed(List<String> list) {
+        List<String> out = new ArrayList<>();
+        if (list != null) {
+            for (String o : list) {
                 if (o != null && !o.isBlank()) {
-                    origins.add(o.trim());
+                    out.add(o.trim());
                 }
             }
         }
-        d.trustedCommandOrigins = origins;
+        return out;
     }
 
     boolean enableTokens() {
@@ -197,6 +208,11 @@ final class PaperConfig {
 
     List<String> trustedCommandOrigins() {
         return List.copyOf(data.trustedCommandOrigins);
+    }
+
+    /** Where, besides {@code webgui://}, an item's {@code webgui:url} may lead. */
+    List<String> itemUrlOrigins() {
+        return List.copyOf(data.itemUrlOrigins);
     }
 
     /** Whether a player without the mod would miss something here, which decides whether to tell them. */

@@ -27,7 +27,7 @@ public class WebGUISettingsScreen extends Screen {
 
     private static final int ROW_HEIGHT = 24;
     private static final int BUTTON_WIDTH = 220;
-    private static final int ROWS = 7;
+    private static final int ROWS = 8;
     /** How many screens in the world may have a page at once; off, then a few steps up. */
     private static final int[] SCREEN_STEPS = {0, 1, 2, 4, 8, 16};
 
@@ -42,6 +42,7 @@ public class WebGUISettingsScreen extends Screen {
     private Button frameRateButton;
     private Button downloadsButton;
     private Button autoplayButton;
+    private Button hotkeysButton;
     private Button screensButton;
     private Button screenQualityButton;
     private Button devToolsButton;
@@ -78,18 +79,27 @@ public class WebGUISettingsScreen extends Screen {
             this.autoplayButton.setMessage(autoplayLabel());
         });
 
-        this.screensButton = row(left, top + row * 4, screensLabel(), "screens", b -> {
+        this.hotkeysButton = row(left, top + row * 4, hotkeysLabel(), "hotkeys", b -> {
+            boolean on = !WebGUIClientConfig.pageHotkeys();
+            WebGUIClientConfig.setPageHotkeys(on);
+            if (!on) {
+                PageHotkeys.clear();
+            }
+            this.hotkeysButton.setMessage(hotkeysLabel());
+        });
+
+        this.screensButton = row(left, top + row * 5, screensLabel(), "screens", b -> {
             WebGUIClientConfig.setScreenMaxActive(next(SCREEN_STEPS, WebGUIClientConfig.screenMaxActive()));
             this.screensButton.setMessage(screensLabel());
         });
 
-        this.screenQualityButton = row(left, top + row * 5, screenQualityLabel(), "screenquality", b -> {
+        this.screenQualityButton = row(left, top + row * 6, screenQualityLabel(), "screenquality", b -> {
             int quality = WebGUIClientConfig.screenQuality();
             WebGUIClientConfig.setScreenQuality(quality >= WebGUIClientConfig.SCREEN_QUALITY_FULL ? 0 : quality + 1);
             this.screenQualityButton.setMessage(screenQualityLabel());
         });
 
-        this.devToolsButton = row(left, top + row * 6, devToolsLabel(), "devtools", b -> {
+        this.devToolsButton = row(left, top + row * 7, devToolsLabel(), "devtools", b -> {
             WebGUIClientConfig.setDevTools(!WebGUIClientConfig.devTools());
             this.devToolsButton.setMessage(devToolsLabel());
         });
@@ -154,6 +164,10 @@ public class WebGUISettingsScreen extends Screen {
         return value("autoplay", onOff(WebGUIClientConfig.allowPageAutoplay()));
     }
 
+    private Component hotkeysLabel() {
+        return value("hotkeys", onOff(WebGUIClientConfig.pageHotkeys()));
+    }
+
     private Component screensLabel() {
         int active = WebGUIClientConfig.screenMaxActive();
         return value("screens", active == 0
@@ -190,8 +204,13 @@ public class WebGUISettingsScreen extends Screen {
 
     //? if >=26 {
     /*@Override
+    //? if >26.3 {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        super.extractRenderState(context);
+    //? } else {
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         super.extractRenderState(context, mouseX, mouseY, delta);
+    //? }
         int centre = this.width / 2;
         context.centeredText(this.font, this.title, centre,
                 top() - 20, 0xFFFFFFFF);

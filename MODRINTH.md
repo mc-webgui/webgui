@@ -57,12 +57,13 @@ Opening a page is one command:
 /webgui hud @a webgui://hud.html
 ```
 
-Pages can also be bound to an entity, so right-clicking a villager opens your shop with that villager's context. Every URL the mod opens carries a signed token, so your backend knows which player is asking without a login screen. Players without the mod are told what they are missing instead of quietly seeing nothing.
+Pages can also be bound to an entity, a block or an item, so right-clicking a villager opens your shop with that villager's context, a lectern opens the rules and a compass opens the quest log. Every URL the mod opens carries a signed token, so your backend knows which player is asking without a login screen. Players without the mod are told what they are missing instead of quietly seeing nothing.
 
 ## Compatibility
 
 | Minecraft | Loader |
 |-----------|--------|
+| 26\.4 (release candidate, beta) | Fabric |
 | 26\.3 · 26\.2 | Fabric · NeoForge |
 | 26\.1 – 26.1.2 | Fabric |
 | 26\.1.2 | NeoForge |

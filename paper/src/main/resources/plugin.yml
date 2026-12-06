@@ -16,6 +16,8 @@ commands:
       /webgui toast <targets> <title> [description]
       /webgui bind entity <entities> <url> [cancel_interaction]
       /webgui unbind entity <entities>
+      /webgui bind block <x> <y> <z> <url> [cancel_interaction]
+      /webgui unbind block <x> <y> <z>
       /webgui screen here|add|remove|list|url|resolution|transparent|interactive|emit ...
       /webgui reload
       /webgui status [targets]
@@ -47,10 +49,10 @@ permissions:
     description: Show players a toast.
     default: op
   webgui.command.bind:
-    description: Bind a page to entities.
+    description: Bind a page to entities or blocks.
     default: op
   webgui.command.unbind:
-    description: Remove entities' page bindings.
+    description: Remove entities' or blocks' page bindings.
     default: op
   webgui.command.screen:
     description: Place, change and remove pages on screens in the world.

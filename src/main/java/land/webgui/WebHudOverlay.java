@@ -9,9 +9,6 @@ import land.webgui.browser.WebBrowser;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 //? }
 import net.minecraft.client.Minecraft;
-//? if >=1.21.5 {
-import net.minecraft.client.renderer.RenderPipelines;
-//? }
 //? if >=26 {
 /*// GuiGraphics is gone from the HUD path in 26: the game extracts render state first.
 *///? } else {
@@ -30,7 +27,6 @@ import net.minecraft.network.chat.Component;
 //? } else {
 /*import net.minecraft.client.Minecraft;
 //? if >=1.21.5 {
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 //? }
 //? if >=26 {
@@ -280,7 +276,9 @@ public final class WebHudOverlay {
     //? }
 
     //? if fabric {
-    //? if >=26 {
+    //? if >26.3 {
+    /*private static void onHudRender(GuiGraphicsExtractor context) {
+    *///? } else if >=26 {
     /*private static void onHudRender(GuiGraphicsExtractor context, DeltaTracker tickCounter) {
     *///? } else {
     //? if >=1.20.5 {
@@ -326,7 +324,7 @@ public final class WebHudOverlay {
         int sw = client.getWindow().getGuiScaledWidth();
         int sh = client.getWindow().getGuiScaledHeight();
         //? if >=1.21.5 {
-        context.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0f, 0f, sw, sh, sw, sh);
+        context.blit(land.webgui.compat.Pipelines.GUI_TEXTURED, tex, 0, 0, 0f, 0f, sw, sh, sw, sh);
         //? } else {
         /*context.blit(tex, 0, 0, 0f, 0f, sw, sh, sw, sh);
         *///? }

@@ -29,7 +29,7 @@ public final class EntityInteractionListener {
             EntityBinding b = opt.get();
             String url = WebviewPlaceholders.resolve(b.urlTemplate(), sp, entity);
             String entityJson = WebviewEntityContext.buildJson(entity);
-            WebviewNetworking.openGuiForEntity(sp, url, entityJson);
+            WebviewNetworking.openGuiWithContext(sp, url, entityJson);
 
             return b.cancelInteraction() ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
@@ -53,7 +53,7 @@ public final class EntityInteractionListener {
         EntityBinding b = opt.get();
         String url = WebviewPlaceholders.resolve(b.urlTemplate(), sp, event.getTarget());
         String entityJson = WebviewEntityContext.buildJson(event.getTarget());
-        WebviewNetworking.openGuiForEntity(sp, url, entityJson);
+        WebviewNetworking.openGuiWithContext(sp, url, entityJson);
 
         if (b.cancelInteraction()) {
             event.setCanceled(true);

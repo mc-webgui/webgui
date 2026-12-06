@@ -14,12 +14,10 @@ import net.minecraft.world.item.ItemStack;
 //? if >=26 {
 /*import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.ToastManager;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 *///? } else if >=1.21.5 {
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.ToastManager;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 //? } else {
 /*import net.minecraft.client.gui.GuiGraphics;
@@ -183,7 +181,7 @@ public final class WebToast implements Toast {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, Font font, long visibleMillis) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, width(), height());
+        graphics.blitSprite(land.webgui.compat.Pipelines.GUI_TEXTURED, BACKGROUND, 0, 0, width(), height());
         graphics.text(font, line(font, title), textX(), titleY(), TITLE_COLOR, false);
         if (description != null) {
             graphics.text(font, line(font, description), textX(), 18, TEXT_COLOR, false);
@@ -205,7 +203,7 @@ public final class WebToast implements Toast {
 
     @Override
     public void render(GuiGraphics graphics, Font font, long visibleMillis) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, width(), height());
+        graphics.blitSprite(land.webgui.compat.Pipelines.GUI_TEXTURED, BACKGROUND, 0, 0, width(), height());
         graphics.drawString(font, line(font, title), textX(), titleY(), TITLE_COLOR, false);
         if (description != null) {
             graphics.drawString(font, line(font, description), textX(), 18, TEXT_COLOR, false);

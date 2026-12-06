@@ -13,7 +13,6 @@ import land.webgui.compat.Levels;
 import land.webgui.protocol.Screens;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,53 +49,66 @@ public final class WorldScreenCommands {
     private WorldScreenCommands() {
     }
 
-    private static final SuggestionProvider<CommandSourceStack> IDS = (ctx, builder) ->
-            SharedSuggestionProvider.suggest(WorldScreenStore.all().stream().map(Screens.Screen::id).toList(), builder);
+    private static final SuggestionProvider<CommandSourceStack> IDS =
+            suggesting(() -> WorldScreenStore.all().stream().map(Screens.Screen::id).toList());
 
-    private static final SuggestionProvider<CommandSourceStack> FACING = (ctx, builder) ->
-            SharedSuggestionProvider.suggest(FACINGS, builder);
+    private static final SuggestionProvider<CommandSourceStack> FACING = suggesting(() -> FACINGS);
+
+    /**
+     * Suggests the words, as they are when the player is typing. From 26.4 the game takes only
+     * suggestions of its own kinds, and a server-side one is how a mod offers its own words.
+     */
+    private static SuggestionProvider<CommandSourceStack> suggesting(java.util.function.Supplier<Iterable<String>> words) {
+        //? if >26.3 {
+        /*net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion suggestion = (server, ctx, builder) ->
+                net.minecraft.commands.suggestions.SuggestionContext.suggest(words.get(), builder);
+        return suggestion.toBrigadier();
+        *///? } else {
+        return (ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(words.get(), builder);
+        //? }
+    }
 
     public static LiteralArgumentBuilder<CommandSourceStack> build() {
         return Commands.literal("screen")
                 .then(Commands.literal("here")
-                        .then(Commands.argument("id", StringArgumentType.word())
+                        .then(Commands.argument("id", land.webgui.compat.Args.word())
                                 .then(size(WorldScreenCommands::here))))
                 .then(Commands.literal("add")
-                        .then(Commands.argument("id", StringArgumentType.word())
+                        .then(Commands.argument("id", land.webgui.compat.Args.word())
                                 .then(Commands.argument("pos", Vec3Argument.vec3(false))
-                                        .then(Commands.argument("facing", StringArgumentType.word())
+                                        .then(Commands.argument("facing", land.webgui.compat.Args.word())
                                                 .suggests(FACING)
                                                 .then(size(WorldScreenCommands::add))))))
                 .then(Commands.literal("remove")
-                        .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
+                        .then(Commands.argument("id", land.webgui.compat.Args.word()).suggests(IDS)
                                 .executes(WorldScreenCommands::remove)))
                 .then(Commands.literal("list").executes(WorldScreenCommands::list))
                 .then(Commands.literal("url")
-                        .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
-                                .then(Commands.argument("url", StringArgumentType.greedyString())
+                        .then(Commands.argument("id", land.webgui.compat.Args.word()).suggests(IDS)
+                                .then(Commands.argument("url", land.webgui.compat.Args.greedyString())
                                         .executes(ctx -> change(ctx, s -> s.withUrl(StringArgumentType.getString(ctx, "url")))))))
                 .then(Commands.literal("resolution")
-                        .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
-                                .then(Commands.argument("pixels", IntegerArgumentType.integer(Screens.MIN_RESOLUTION, Screens.MAX_RESOLUTION))
+                        .then(Commands.argument("id", land.webgui.compat.Args.word()).suggests(IDS)
+                                .then(Commands.argument("pixels", land.webgui.compat.Args.integer(Screens.MIN_RESOLUTION, Screens.MAX_RESOLUTION))
                                         .executes(ctx -> change(ctx, s -> new Screens.Screen(s.id(), s.world(), s.x(), s.y(), s.z(),
                                                 s.yaw(), s.pitch(), s.width(), s.height(), s.url(),
                                                 IntegerArgumentType.getInteger(ctx, "pixels"), s.transparent(),
                                                 s.interactive()))))))
                 .then(Commands.literal("transparent")
-                        .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
-                                .then(Commands.argument("value", BoolArgumentType.bool())
+                        .then(Commands.argument("id", land.webgui.compat.Args.word()).suggests(IDS)
+                                .then(Commands.argument("value", land.webgui.compat.Args.bool())
                                         .executes(ctx -> change(ctx, s -> new Screens.Screen(s.id(), s.world(), s.x(), s.y(), s.z(),
                                                 s.yaw(), s.pitch(), s.width(), s.height(), s.url(), s.resolution(),
                                                 BoolArgumentType.getBool(ctx, "value"), s.interactive()))))))
                 .then(Commands.literal("interactive")
-                        .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
-                                .then(Commands.argument("value", BoolArgumentType.bool())
+                        .then(Commands.argument("id", land.webgui.compat.Args.word()).suggests(IDS)
+                                .then(Commands.argument("value", land.webgui.compat.Args.bool())
                                         .executes(ctx -> change(ctx, s -> s.withInteractive(BoolArgumentType.getBool(ctx, "value")))))))
                 .then(Commands.literal("emit")
-                        .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
-                                .then(Commands.argument("event", StringArgumentType.string())
+                        .then(Commands.argument("id", land.webgui.compat.Args.word()).suggests(IDS)
+                                .then(Commands.argument("event", land.webgui.compat.Args.string())
                                         .executes(ctx -> emit(ctx, null))
-                                        .then(Commands.argument("json", StringArgumentType.greedyString())
+                                        .then(Commands.argument("json", land.webgui.compat.Args.greedyString())
                                                 .executes(ctx -> emit(ctx, StringArgumentType.getString(ctx, "json")))))));
     }
 
@@ -106,9 +118,9 @@ public final class WorldScreenCommands {
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Double> size(Placer placer) {
-        return Commands.argument("width", DoubleArgumentType.doubleArg(Screens.MIN_SIZE, Screens.MAX_SIZE))
-                .then(Commands.argument("height", DoubleArgumentType.doubleArg(Screens.MIN_SIZE, Screens.MAX_SIZE))
-                        .then(Commands.argument("url", StringArgumentType.greedyString())
+        return Commands.argument("width", land.webgui.compat.Args.doubleArg(Screens.MIN_SIZE, Screens.MAX_SIZE))
+                .then(Commands.argument("height", land.webgui.compat.Args.doubleArg(Screens.MIN_SIZE, Screens.MAX_SIZE))
+                        .then(Commands.argument("url", land.webgui.compat.Args.greedyString())
                                 .executes(ctx -> placer.run(ctx,
                                         DoubleArgumentType.getDouble(ctx, "width"),
                                         DoubleArgumentType.getDouble(ctx, "height"),

@@ -7,7 +7,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import space.webgui.wmc.api.Damage;
 import space.webgui.wmc.api.Frame;
 import net.minecraft.client.Minecraft;
+//? if <=26.3 {
 import net.minecraft.client.renderer.texture.AbstractTexture;
+//? }
 //? if >=1.21.5 {
 import net.minecraft.resources.Identifier;
 //? } else {
@@ -43,6 +45,10 @@ import org.lwjgl.opengl.GL12;
  *     encoder, which takes RGBA — so the exchange is ours to do.</li>
  * <li><strong>From 26.2</strong> the same, except the pixel format moved out of the call and
  *     {@code TextureFormat} became {@code GpuFormat}.</li>
+ * <li><strong>From 26.4</strong> there is no texture class to extend: the game's textures
+ *     are handles that a provider hands out, and one the game did not load itself is given to
+ *     it through an {@code ExternalTextureProvider}. This is that handle; the GPU texture it
+ *     holds is still made and written the same way.</li>
  * </ul>
  *
  * <p>Three things in it earn their keep, and all three are about not paying for pixels twice.
@@ -62,7 +68,11 @@ import org.lwjgl.opengl.GL12;
  * keeps the whole image in memory beside the one on the GPU, which for a browser means
  * several megabytes holding pixels that are already on the card.
  */
+//? if >26.3 {
+/*public final class BrowserTexture implements net.minecraft.client.renderer.texture.TextureHandle {
+*///? } else {
 public final class BrowserTexture extends AbstractTexture {
+//? }
 
     private static final AtomicInteger COUNTER = new AtomicInteger();
 
@@ -85,6 +95,34 @@ public final class BrowserTexture extends AbstractTexture {
     private long uploaded = -1;
     /** Pixels sent to the GPU so far, all told: what this texture has cost, for a budget. */
     private long uploadedPixels;
+
+    //? if >26.3 {
+    /*// What the texture this used to extend kept, before 26.4 took it away.
+    private com.mojang.renderpearl.api.textures.GpuTexture texture;
+    private com.mojang.renderpearl.api.textures.GpuTextureView textureView;
+    private com.mojang.renderpearl.api.textures.GpuSampler sampler;
+    // Whether the game has been given this handle under the id; once is enough.
+    private boolean registered;
+
+    @Override
+    public com.mojang.renderpearl.api.textures.GpuTextureView textureView() {
+        return textureView;
+    }
+
+    // The sampler that texture made for itself, asked for when first drawn: by then the
+    // game's sampler cache certainly exists.
+    @Override
+    public com.mojang.renderpearl.api.textures.GpuSampler sampler() {
+        if (sampler == null) {
+            sampler = RenderSystem.getSamplerCache().getSampler(
+                    com.mojang.renderpearl.api.textures.AddressMode.REPEAT,
+                    com.mojang.renderpearl.api.textures.AddressMode.REPEAT,
+                    com.mojang.renderpearl.api.textures.FilterMode.NEAREST,
+                    com.mojang.renderpearl.api.textures.FilterMode.LINEAR, false);
+        }
+        return sampler;
+    }
+    *///? }
 
     public BrowserTexture() {
         int serial = COUNTER.incrementAndGet();
@@ -208,7 +246,17 @@ public final class BrowserTexture extends AbstractTexture {
                 com.mojang.blaze3d.textures.TextureFormat.RGBA8, width, height, 1, 1);
         //? }
         this.textureView = device.createTextureView(this.texture);
+        //? if >26.3 {
+        /*// The provider hands out this very object, so a resize needs no new registration:
+        // what is drawn is read from the fields above each time.
+        if (!registered) {
+            Minecraft.getInstance().getTextureManager().registerProvider(id,
+                    new net.minecraft.client.renderer.texture.ExternalTextureProvider(this, (name, path) -> { }));
+            registered = true;
+        }
+        *///? } else {
         Minecraft.getInstance().getTextureManager().register(id, this);
+        //? }
         //? } else {
         /*// Nearest, not linear: a page is text and sharp edges, and a browser that is
         // slightly out of focus is the first thing anybody notices.
@@ -266,9 +314,16 @@ public final class BrowserTexture extends AbstractTexture {
         }
         *///? }
         Minecraft.getInstance().getTextureManager().release(id);
+        //? if >26.3 {
+        /*// The game lets go of a handle it did not make without closing it: that is ours.
+        registered = false;
+        close();
+        *///? }
     }
 
+    //? if <=26.3 {
     @Override
+    //? }
     public void close() {
         releaseGpu();
         scratch = null;
@@ -279,7 +334,16 @@ public final class BrowserTexture extends AbstractTexture {
 
     /** Frees what is on the card, and touches nothing the game is iterating. */
     private void releaseGpu() {
-        //? if >=1.21.5 {
+        //? if >26.3 {
+        /*if (textureView != null) {
+            textureView.close();
+            textureView = null;
+        }
+        if (texture != null) {
+            texture.close();
+            texture = null;
+        }
+        *///? } else if >=1.21.5 {
         super.close();
         //? } else {
         /*releaseId();

@@ -166,6 +166,28 @@ public final class WebviewScriptInject {
                       });
                     };
                   }
+                  if (typeof window.webgui.registerHotkey !== 'function') {
+                    // A key the HUD page hears while the player plays: webgui:hotkey when it
+                    // goes down, webgui:hotkeyup when it comes up, both with { id }. Resolves
+                    // to false when the key was not given: unknown, already the game's, page
+                    // hotkeys switched off, or this page is not the HUD.
+                    window.webgui.registerHotkey = function (spec) {
+                      var s = spec || {};
+                      return new Promise(function (resolve) {
+                        if (typeof window.cefQuery !== 'function') { resolve(false); return; }
+                        window.cefQuery({
+                          request: JSON.stringify({ channel: 'hotkey', op: 'register', id: String(s.id),
+                            key: String(s.key), description: s.description == null ? undefined : String(s.description) }),
+                          persistent: false,
+                          onSuccess: function (answer) { resolve(answer === 'true'); },
+                          onFailure: function () { resolve(false); }
+                        });
+                      });
+                    };
+                    window.webgui.unregisterHotkey = function (id) {
+                      window.webgui.postToGame({ channel: 'hotkey', op: 'unregister', id: String(id) });
+                    };
+                  }
                   if (typeof window.webgui.respawn !== 'function') {
                     window.webgui.respawn = function () {
                       window.webgui.postToGame({ channel: 'respawn' });
