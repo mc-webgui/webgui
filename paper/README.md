@@ -2,7 +2,7 @@
 
 The server side of WebGUI as a Paper plugin. Players use the same WebGUI client mod as on a Fabric or NeoForge server; the plugin speaks the same protocol, from the same sources (`../protocol`), and is released with the mod under the same version.
 
-User documentation: <https://webgui.space/guide/paper.html>. Tracking issue: #48.
+User documentation: <https://webgui.space/guide/paper.html> and, for the plugins it works with, <https://webgui.space/guide/integrations.html>. Tracking issue: #48.
 
 ## Layout
 
@@ -18,6 +18,13 @@ User documentation: <https://webgui.space/guide/paper.html>. Tracking issue: #48
 | `PaperAssets`, `StarterPages` | Pages the server hosts, from `plugins/WebGUI/web/`, as `webgui://` URLs. |
 | `Placeholders` | PlaceholderAPI in page URLs and for `resolvePlaceholders`. |
 | `DeathScreens` | The death details sent to the page that replaces the death screen. |
+| `PageRequests` | Requests pages make on WebGUI's own channels, answered with the request's `id`. |
+| `EconomyRequests` | `webgui:economy`: Vault balance and `products`. |
+| `PermissionRequests` | `webgui:permissions`: permission checks, and LuckPerms groups, meta and changes. |
+| `ProxyRequests` | `webgui:proxy`: Velocity and BungeeCord through the `BungeeCord` plugin channel. |
+| `AuthRequests` | `webgui:auth`: AuthMe login and register, and what waits for the login. |
+| `QuestRequests` | `webgui:quests`: Quests (PikaMug) and BetonQuest 3. |
+| `skript/` | Skript syntax, registered only when Skript is there. |
 | `WebGUI`, `PageEventReceivedEvent` | The API for other plugins. |
 | `UpdateChecker` | Asks Modrinth for a newer build for this Paper version. |
 

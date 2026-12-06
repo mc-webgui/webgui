@@ -28,6 +28,10 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     private Placeholders placeholders;
     private Bindings bindings;
     private WorldScreens screens;
+    private PageRequests requests;
+    private PermissionRequests permissions;
+    private ProxyRequests proxy;
+    private AuthRequests auth;
 
     static WebGUIPaper instance() {
         return instance;
@@ -55,6 +59,39 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
                 messenger.registerOutgoingPluginChannel(this, channel.id());
             }
         }
+        requests = new PageRequests(this);
+        requests.register(EconomyRequests.CHANNEL, new EconomyRequests(this));
+        permissions = new PermissionRequests(this);
+        permissions.enable();
+        requests.register(PermissionRequests.CHANNEL, permissions);
+        proxy = new ProxyRequests(this);
+        proxy.enable();
+        requests.register(ProxyRequests.CHANNEL, proxy);
+        if (AuthRequests.present()) {
+            auth = new AuthRequests(this);
+            auth.enable();
+            requests.register(AuthRequests.CHANNEL, auth);
+            getLogger().info("AuthMe found: pages and tokens wait for players to log in"
+                    + (config.loginPageUrl().isEmpty() ? "" : ", and " + config.loginPageUrl() + " is the login page"));
+        }
+        QuestRequests quests = QuestRequests.create(this);
+        if (quests != null) {
+            requests.register(QuestRequests.CHANNEL, quests);
+            getLogger().info("Quest plugin found: pages can read quests from " + quests.sourceName());
+        } else {
+            requests.register(QuestRequests.CHANNEL,
+                    (player, request, reply) -> reply.accept(PageRequests.error("quests_unavailable")));
+        }
+        if (getServer().getPluginManager().isPluginEnabled("Skript")) {
+            try {
+                if (land.webgui.paper.skript.SkriptHook.register(this)) {
+                    getLogger().info("Skript found: WebGUI's syntax is registered");
+                }
+            } catch (Throwable e) {
+                // A Skript this was not built for must not stop the rest of the plugin.
+                getLogger().warning("Could not register WebGUI's Skript syntax: " + e);
+            }
+        }
         getServer().getPluginManager().registerEvents(clients, this);
         getServer().getPluginManager().registerEvents(new DeathScreens(this), this);
         screens = new WorldScreens(this);
@@ -77,6 +114,9 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
     @Override
     public void onDisable() {
         instance = null;
+        if (permissions != null) {
+            permissions.disable();
+        }
         getServer().getMessenger().unregisterIncomingPluginChannel(this);
         getServer().getMessenger().unregisterOutgoingPluginChannel(this);
     }
@@ -87,6 +127,9 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         assets.reload();
         // An item refused before may be allowed now, or still refused, which is worth saying again.
         bindings.items().forgetRefused();
+        if (auth != null) {
+            auth.reload();
+        }
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (clients.greeted(player)) {
                 clients.sendConfig(player);
@@ -121,6 +164,10 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
                 config.pageEventsPerSecond())) {
             return;
         }
+        if (!loggedIn(player) && !AuthRequests.CHANNEL.equals(event.channel())) {
+            // Not logged in yet: the login page's requests are all a page may make.
+            return;
+        }
         if (Placeholders.CHANNEL.equals(event.channel())) {
             // WebGUI's own request, answered here; other plugins have nothing to add to it.
             placeholders.answer(player, event.json());
@@ -129,6 +176,10 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
         if (land.webgui.protocol.Screens.URL_REQUEST.equals(event.channel())) {
             // The client asking for a screen's address again; not a page event of anyone's.
             screens.answer(player, event.json());
+            return;
+        }
+        if (requests.dispatch(player, event.channel(), event.json())) {
+            // One of WebGUI's own requests (economy, permissions, proxy, ...), answered there.
             return;
         }
         getServer().getPluginManager().callEvent(new PageEventReceivedEvent(player, event.channel(), event.json()));
@@ -183,5 +234,19 @@ public final class WebGUIPaper extends JavaPlugin implements PluginMessageListen
 
     WorldScreens screens() {
         return screens;
+    }
+
+    PageRequests requests() {
+        return requests;
+    }
+
+    /** The AuthMe integration, or null without AuthMe. */
+    AuthRequests auth() {
+        return auth;
+    }
+
+    /** Whether the player may have pages, tokens and page events: always, unless AuthMe has not logged them in. */
+    boolean loggedIn(Player player) {
+        return auth == null || auth.loggedIn(player);
     }
 }

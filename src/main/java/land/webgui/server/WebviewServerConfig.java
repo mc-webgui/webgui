@@ -81,6 +81,10 @@ public final class WebviewServerConfig {
     // and every page gets that player's signed token: an item may not send it just anywhere.
     private List<String> itemUrlOrigins = new ArrayList<>();
 
+    // LuckPerms meta keys a page may read with webgui:permissions, besides the prefix, suffix
+    // and groups. Empty = none.
+    private List<String> pageMetaKeys = new ArrayList<>();
+
     private static WebviewServerConfig instance = new WebviewServerConfig();
 
     private WebviewServerConfig() {}
@@ -127,6 +131,10 @@ public final class WebviewServerConfig {
             JsonArray itemOrigins = new JsonArray();
             itemOrigins.add("https://your-site.example");
             o.add("itemUrlOrigins", itemOrigins);
+
+            JsonArray metaKeys = new JsonArray();
+            metaKeys.add("rank_color");
+            o.add("pageMetaKeys", metaKeys);
 
             String json = GSON.toJson(o);
             Files.writeString(examplePath(), json, StandardCharsets.UTF_8);
@@ -195,6 +203,13 @@ public final class WebviewServerConfig {
             }
         }
         itemUrlOrigins = itemOrigins;
+        List<String> metaKeys = new ArrayList<>();
+        if (pageMetaKeys != null) {
+            for (String k : pageMetaKeys) {
+                if (k != null && !k.isBlank()) metaKeys.add(k.trim());
+            }
+        }
+        pageMetaKeys = metaKeys;
         List<String> ids = new ArrayList<>();
         if (pagePlaceholders != null) {
             for (String p : pagePlaceholders) {
@@ -337,6 +352,12 @@ public final class WebviewServerConfig {
     public static List<String> itemUrlOrigins() {
         List<String> o = instance.itemUrlOrigins;
         return o == null ? List.of() : List.copyOf(o);
+    }
+
+    /** LuckPerms meta keys a page may read. */
+    public static List<String> pageMetaKeys() {
+        List<String> k = instance.pageMetaKeys;
+        return k == null ? List.of() : List.copyOf(k);
     }
 
     /** Newline-joined trusted origins, for compact transport to the client. */

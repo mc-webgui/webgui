@@ -43,6 +43,7 @@ Pages do not have to look like Minecraft: a tactical shooter and a city roleplay
 - **Custom main menu** — players press `F6` to open your web page
 - **Live client data** — the mod pushes `window.webgui.client` (position, look direction, health, food, XP level, gamemode, dimension, server info) to the page at 20 TPS
 - **Signed tokens** — every URL the mod opens carries an HMAC-signed token so your backend can verify the player's identity
+- **Plugin integrations** — on Paper, pages show balances and sell through Vault, read ranks from LuckPerms (also on Fabric and NeoForge), send players across a Velocity or BungeeCord network, list quests from Quests or BetonQuest, replace AuthMe's chat login with a page, and Skript scripts open and answer pages
 - **Mod API** — other mods (Fabric or NeoForge) can open WebGUI overlays programmatically via `WebviewApi`
 
 ---

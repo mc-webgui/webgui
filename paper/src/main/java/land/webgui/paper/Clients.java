@@ -97,6 +97,38 @@ final class Clients implements Listener {
         }
         plugin.pages().hello(player, plugin.helloVersion());
         sendConfig(player);
+        AuthRequests auth = plugin.auth();
+        if (auth != null && !auth.loggedIn(player)) {
+            // The rest waits for AuthMe: loggedIn() below, once the player is in.
+            auth.joined(player);
+            return;
+        }
+        autoHud(player);
+    }
+
+    /** AuthMe logged the player in: what everyone else got on join, now with their token. */
+    void loggedIn(Player player) {
+        if (!player.isOnline() || !greeted(player)) {
+            return;
+        }
+        sendConfig(player);
+        // A moment later: the login page closes itself on this same login, and the client
+        // should not be tearing down one browser while it starts the HUD's.
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (player.isOnline() && greeted(player)) {
+                autoHud(player);
+            }
+        }, 20L);
+    }
+
+    /** AuthMe logged the player out: the main menu goes back to the login page, tokens stop. */
+    void loggedOut(Player player) {
+        if (player.isOnline() && greeted(player)) {
+            sendConfig(player);
+        }
+    }
+
+    private void autoHud(Player player) {
         PaperConfig config = plugin.config();
         if (!config.autoHudOnJoin()) {
             return;

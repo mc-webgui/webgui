@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.10.0 - 2026-12-06
+
+The Paper plugin, and LuckPerms on the mod.
+
+### Added
+- **Pages that work with the server's plugins.** A page asks on one of WebGUI's own channels and the plugin answers with the same `id`, so a page needs no backend of its own for any of the below. Nothing to install on the client: any 2.x client sends what these need. Each integration starts by itself when its plugin is there and stays away when it is not. The [client library](https://github.com/mc-webgui/client) 1.13.0 wraps all of them, with hooks that keep a value up to date. Documentation: [Plugin integrations](https://webgui.space/guide/integrations).
+- **Vault.** `webgui:economy` gives the player's balance, the products the server sells and buying them. Products live in the new `products` setting, each with a `price`, an optional `permission` and the console `commands` that deliver it (`{player_name}`, `{player_uuid}` and PlaceholderAPI filled in). The page only names a product: the server checks the permission and the balance, takes the money and runs the commands, and refuses a product whose command no plugin provides before taking anything. Every page the player has open hears the new balance.
+- **LuckPerms, on Paper and on the mod.** `webgui:permissions` answers whether the player has up to 64 permissions at a time, and the primary group, groups with their display names and weights, prefix, suffix and the meta keys listed in the new `pageMetaKeys` setting. Pages hear `{ op: "changed" }` when the player's permissions or groups change. On Paper the permission check works with any permissions plugin; on Fabric and NeoForge everything needs the LuckPerms mod.
+- **Velocity and BungeeCord.** `webgui:proxy` lists the servers behind the proxy with their player counts and sends the player to one, through the proxy's own `BungeeCord` channel, so nothing goes on the proxy. Only servers in the new `proxyServers` setting can be reached from a page; it is empty by default.
+- **AuthMe.** A player who still has to log in gets a page for it: `loginPageUrl`, `webgui://login.html` by default, which WebGUI writes the first time it finds AuthMe. The password goes to AuthMe as the player's own `/login` or `/register`, so AuthMe's attempt limits, captcha and bans still apply. Until the login, pages get no token, the main-menu key opens the login page and the server ignores what pages send apart from the login; the HUD opens after it, and the login page comes back after a logout. AuthMe 6's own dialogs should be turned off.
+- **Skript.** With Skript 2.10 or newer: `open webgui [page|hud] %string% to %players%`, `send webgui event %string% [with data %string%] to %players%`, `show webgui toast ...`, the condition `%players% have webgui`, the event `on webgui event [%string%]` and, inside it, `webgui event data` and `webgui event value %string%`.
+- **Quests and BetonQuest.** `webgui:quests` lists the player's quests with their objectives and progress, from Quests by PikaMug or BetonQuest 3 (with the journal), and pages hear `{ op: "changed" }` when one starts, advances, finishes or is dropped.
+
 ## 2.9.0 - 2026-12-06
 
 The mod and the Paper plugin.

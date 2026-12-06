@@ -12,7 +12,8 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStartingEvent;*/
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;*/
 //? }
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,11 +45,14 @@ public final class WebGUIMod
         BlockItemInteractionListener.register();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             WebGUIUpdateChecker.checkAsync();
+            land.webgui.server.WebviewPermissions.serverStarted(server);
         });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> land.webgui.server.WebviewPermissions.serverStopped());
         WebviewCommands.register();
         WebviewJoinHud.register();
         land.webgui.server.WebviewDeathListener.register();
         land.webgui.server.WebviewPlaceholderApi.register();
+        land.webgui.server.WebviewPermissions.register();
         land.webgui.server.WorldScreenStore.register();
         LOGGER.info("WebGUI common init (S2C payloads, commands).");
     }
@@ -63,9 +67,11 @@ public final class WebGUIMod
         WebviewJoinHud.register();
         land.webgui.server.WebviewDeathListener.register();
         land.webgui.server.WebviewPlaceholderApi.register();
+        land.webgui.server.WebviewPermissions.register();
         land.webgui.server.WorldScreenStore.register();
         NeoForge.EVENT_BUS.addListener(this::onServerStarting);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopped);
         //? if >=1.21.5 {
         Dist dist = FMLEnvironment.getDist();
         //? } else {
@@ -87,6 +93,11 @@ public final class WebGUIMod
 
     private void onServerStarted(ServerStartedEvent event) {
         WebGUIUpdateChecker.checkAsync();
+        land.webgui.server.WebviewPermissions.serverStarted(event.getServer());
+    }
+
+    private void onServerStopped(ServerStoppedEvent event) {
+        land.webgui.server.WebviewPermissions.serverStopped();
     }*/
     //? }
 }
