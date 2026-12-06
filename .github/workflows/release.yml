@@ -99,6 +99,17 @@ jobs:
             exit 1
           fi
 
+          # This release's versions already on Modrinth. A run that failed halfway through
+          # publishing is run again and publishes only what is missing, rather than a second
+          # copy of everything. (A repair with force_publish deletes the bad ones first, so
+          # they are not listed here.)
+          published="$(curl -sf "https://api.modrinth.com/v2/project/tDw1xQja/version?cb=${{ github.run_id }}" \
+            | jq -r --arg v "${{ steps.meta.outputs.version }}+" '[.[].version_number | select(startswith($v))] | join(" ")' || true)"
+          echo "published= ${published} " >> "$GITHUB_OUTPUT"
+          if [ -n "$published" ]; then
+            echo "Already on Modrinth, not published again: $published"
+          fi
+
       # Extract only the current version's section from CHANGELOG.md so each
       # Modrinth version shows its own notes rather than the whole file.
       - name: Extract changelog for this version
@@ -166,7 +177,7 @@ jobs:
       # BEFORE creating the git tag, so a failed upload doesn't leave a tag that
       # would make the whole release skip on re-run.
       - name: Publish 1.20.1 Fabric to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc1.20.1-fabric ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -181,7 +192,7 @@ jobs:
           files: versions/1.20.1-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       - name: Publish 1.21.1 Fabric to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc1.21.1-fabric ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -198,7 +209,7 @@ jobs:
           files: versions/1.21.1-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       - name: Publish 1.21.11 Fabric to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc1.21.11-fabric ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -213,7 +224,7 @@ jobs:
           files: versions/1.21.11-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       - name: Publish 1.21.1 NeoForge to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc1.21.1-neoforge ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -230,7 +241,7 @@ jobs:
           files: versions/1.21.1-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       - name: Publish 1.21.11 NeoForge to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc1.21.11-neoforge ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -245,7 +256,7 @@ jobs:
           files: versions/1.21.11-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       - name: Publish 26.2 NeoForge to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc26.2-neoforge ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -260,7 +271,7 @@ jobs:
           files: versions/26.2-neoforge/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       - name: Publish 26.1.2 NeoForge to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc26.1.2-neoforge ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -276,7 +287,7 @@ jobs:
 
 
       - name: Publish 26.1.2 Fabric to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc26.1.2-fabric ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -294,7 +305,7 @@ jobs:
           files: versions/26.1.2-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       - name: Publish 26.2 Fabric to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc26.2-fabric ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -309,7 +320,7 @@ jobs:
           files: versions/26.2-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       - name: Publish 26.3 Fabric to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc26.3-fabric ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -324,7 +335,7 @@ jobs:
           files: versions/26.3-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
 
       - name: Publish 26.3 NeoForge to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.neoforge == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc26.3-neoforge ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
@@ -342,25 +353,24 @@ jobs:
       # rather than a release candidate (#63). Listed under the candidate it was built
       # against, the only 26.4 Modrinth knows of yet.
       - name: Publish 26.4 Fabric to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true'
-        uses: Kir-Antipov/mc-publish@v3.3
-        with:
-          modrinth-id: tDw1xQja
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          modrinth-featured: false
-          name: WebGUI ${{ steps.meta.outputs.version }} (26.4 Fabric, beta)
-          version: ${{ steps.meta.outputs.version }}+mc26.4-fabric
-          version-type: beta
-          loaders: fabric
-          game-versions: '26.4-rc-1'
-          changelog: ${{ steps.notes.outputs.body }}
-          files: versions/26.4-fabric/build/libs/!(*-@(dev|sources|javadoc)).jar
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.fabric == 'true' && !contains(steps.check.outputs.published, format(' {0}+mc26.4-fabric ', steps.meta.outputs.version))
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CHANGELOG: ${{ steps.notes.outputs.body }}
+        # Not mc-publish: it drops 26.4-rc-1 as a game version it cannot read, then refuses
+        # to upload with none left.
+        run: |
+          jar=$(ls versions/26.4-fabric/build/libs/*.jar | grep -Ev -- '-(dev|sources|javadoc)\.jar$')
+          python3 .github/scripts/publish-modrinth.py --project tDw1xQja \
+            --version '${{ steps.meta.outputs.version }}+mc26.4-fabric' \
+            --name 'WebGUI ${{ steps.meta.outputs.version }} (26.4 Fabric, beta)' \
+            --type beta --loader fabric --game-version 26.4-rc-1 --requires P7dR8mSH "$jar"
 
       # The Paper plugin, in the same project as the mod. Launchers filter by loader, so a
       # mod player is never offered it, and the server owner finds it next to the client mod
       # their players need. Listed for every Paper release CI boots it on (build.yml).
       - name: Publish Paper plugin to Modrinth
-        if: steps.check.outputs.release == 'true' && steps.check.outputs.paper == 'true'
+        if: steps.check.outputs.release == 'true' && steps.check.outputs.paper == 'true' && !contains(steps.check.outputs.published, format(' {0}+paper ', steps.meta.outputs.version))
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           modrinth-id: tDw1xQja
