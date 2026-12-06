@@ -43,6 +43,57 @@ public final class WebGUI {
     }
 
     /**
+     * Opens {@code url} in a HUD layer, over the whole screen at z 0 (2.11.0+). A named layer is
+     * a HUD page beside the main one, with a browser of its own; {@code "main"} is the main one.
+     *
+     * @param layer 1 to 32 of {@code a-z 0-9 _ . -}
+     * @return false when the client cannot show it: no WebGUI, or one older than 2.11.0 for a
+     *         named layer
+     * @throws IllegalArgumentException when {@code layer} is not a layer name, or the URL is too long
+     */
+    public static boolean openHud(Player player, String url, String layer) {
+        return openHud(player, url, layer, "", 0);
+    }
+
+    /**
+     * Opens {@code url} in a HUD layer, in a region of the screen and at a z-order (2.11.0+).
+     *
+     * @param region {@code "x y width height"}, each in page pixels or with {@code %}, a negative
+     *               x or y counted from the right or bottom edge; empty for the whole screen.
+     *               {@code "-8 8 200 120"} is a 200 by 120 box near the top right corner.
+     * @param z      layers with a higher z are drawn over those with a lower one
+     * @return false when the client cannot show it
+     * @throws IllegalArgumentException when {@code layer} or {@code region} cannot be read, or the URL is too long
+     */
+    public static boolean openHud(Player player, String url, String layer, String region, int z) {
+        String name = land.webgui.protocol.HudPlacement.layer(layer);
+        if (name == null) {
+            throw new IllegalArgumentException("not a layer name: " + layer);
+        }
+        land.webgui.protocol.HudPlacement placement = land.webgui.protocol.HudPlacement.parse(region, false);
+        if (placement == null) {
+            throw new IllegalArgumentException("not a region: " + region);
+        }
+        return plugin().pages().openHud(player, name, url, placement.withZ(z));
+    }
+
+    /**
+     * Closes a HUD layer (2.11.0+); {@code "main"} closes the main one. A client older than
+     * 2.11.0 can only have its main layer emptied.
+     *
+     * @return false when the client cannot have that layer
+     */
+    public static boolean closeHud(Player player, String layer) {
+        String name = land.webgui.protocol.HudPlacement.layer(layer);
+        return name != null && plugin().pages().closeHud(player, name);
+    }
+
+    /** Whether the player's client can show named HUD layers: WebGUI 2.11.0 or newer. */
+    public static boolean supportsHudLayers(Player player) {
+        return Pages.supportsHudLayers(player);
+    }
+
+    /**
      * Sends an event to the player's open page, where {@code webgui.on(eventName, ...)} receives it.
      *
      * @param json the event's data, as JSON text

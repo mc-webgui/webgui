@@ -45,6 +45,7 @@ public final class WebviewPayloads {
     public static final Identifier ASSET_MANIFEST_CHANNEL = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
     public static final Identifier ASSET_REQUEST_CHANNEL  = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
     public static final Identifier ASSET_CHUNK_CHANNEL    = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
+    public static final Identifier HUD_LAYER_CHANNEL      = Identifier.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.HUD_LAYER.path());
     //? } else {
     /*//? if >=1.21 {
     public static final ResourceLocation OPEN_WEB_CHANNEL       = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.OPEN_WEB.path());
@@ -58,6 +59,7 @@ public final class WebviewPayloads {
     public static final ResourceLocation ASSET_MANIFEST_CHANNEL = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
     public static final ResourceLocation ASSET_REQUEST_CHANNEL  = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
     public static final ResourceLocation ASSET_CHUNK_CHANNEL    = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
+    public static final ResourceLocation HUD_LAYER_CHANNEL      = ResourceLocation.fromNamespaceAndPath(WebGUIMod.MOD_ID, Protocol.Channel.HUD_LAYER.path());
     //? } else {
     public static final ResourceLocation OPEN_WEB_CHANNEL       = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.OPEN_WEB.path());
     public static final ResourceLocation MAIN_MENU_CHANNEL      = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.MAIN_MENU.path());
@@ -70,6 +72,7 @@ public final class WebviewPayloads {
     public static final ResourceLocation ASSET_MANIFEST_CHANNEL = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_MANIFEST.path());
     public static final ResourceLocation ASSET_REQUEST_CHANNEL  = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_REQUEST.path());
     public static final ResourceLocation ASSET_CHUNK_CHANNEL    = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.ASSET_CHUNK.path());
+    public static final ResourceLocation HUD_LAYER_CHANNEL      = new ResourceLocation(WebGUIMod.MOD_ID, Protocol.Channel.HUD_LAYER.path());
     //? }
     *///? }
 
@@ -218,6 +221,22 @@ public final class WebviewPayloads {
                         ByteBufCodecs.stringUtf8(MAX_EVENT_DATA_LENGTH),
                         WebviewTrustedOriginsS2CPayload::origins,
                         WebviewTrustedOriginsS2CPayload::new);
+        @Override
+        public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+    // S2C: open a page in a named HUD layer, or close the layer when the url is empty. A
+    // client that registered this channel can show several HUD pages at once; the server
+    // checks for it before sending, and an older client gets the main HUD only.
+    public record HudLayerS2CPayload(String layer, String url, int z, String region) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<HudLayerS2CPayload> TYPE =
+                new CustomPacketPayload.Type<>(HUD_LAYER_CHANNEL);
+        public static final StreamCodec<RegistryFriendlyByteBuf, HudLayerS2CPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.stringUtf8(Protocol.MAX_HUD_LAYER_LENGTH), HudLayerS2CPayload::layer,
+                        ByteBufCodecs.stringUtf8(WebviewNetworking.MAX_URL_LENGTH), HudLayerS2CPayload::url,
+                        ByteBufCodecs.VAR_INT, HudLayerS2CPayload::z,
+                        ByteBufCodecs.stringUtf8(Protocol.MAX_HUD_REGION_LENGTH), HudLayerS2CPayload::region,
+                        HudLayerS2CPayload::new);
         @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() { return TYPE; }
     }

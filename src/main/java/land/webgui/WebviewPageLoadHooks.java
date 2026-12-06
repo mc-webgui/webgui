@@ -16,6 +16,16 @@ public final class WebviewPageLoadHooks {
                 // Whatever keys the page that was here registered went with it.
                 PageHotkeys.onLoadStart(browser);
 
+                HudLayers.Layer layer = HudLayers.byBrowser(browser);
+                if (layer != null) {
+                    WebGUIDevTools.attachOnce(browser);
+                    WebGUIBrowserTuning.applyOnce(browser);
+                    injectBridgeScript(browser);
+                    WebVanillaHud.clearHud(browser.nativeId());
+                    layer.frame.pageReady = false;
+                    return;
+                }
+
                 WebBrowser active = WebSession.browser();
                 if (active == null || browser != active) return;
 
@@ -37,7 +47,7 @@ public final class WebviewPageLoadHooks {
                 // A new document starts with every vanilla element shown; it hides what it
                 // draws itself once its scripts run.
                 if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY) {
-                    WebVanillaHud.clearHud();
+                    WebVanillaHud.clearHud(active.nativeId());
                     WebHudOverlay.onHudBrowserLoadStart(active);
                 } else if (WebSession.mode() == WebSession.Mode.GUI_SCREEN) {
                     WebVanillaHud.clearGui();
@@ -47,6 +57,18 @@ public final class WebviewPageLoadHooks {
 
             @Override
             public void onLoadEnd(WebBrowser browser, String url, int httpStatusCode) {
+                HudLayers.Layer layer = HudLayers.byBrowser(browser);
+                if (layer != null) {
+                    injectBridgeScript(browser);
+                    WebViewLayout.applyZoom(browser);
+                    layer.frame.pageReady = true;
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc != null) {
+                        mc.execute(() -> WebviewClientBridge.pushAfterDocumentLoad(mc));
+                    }
+                    return;
+                }
+
                 WebBrowser active = WebSession.browser();
                 if (active == null || browser != active) return;
 
@@ -75,6 +97,13 @@ public final class WebviewPageLoadHooks {
             @Override
             public void onLoadFailed(WebBrowser browser, String failedUrl, int errorCode,
                                      String errorText) {
+                HudLayers.Layer layer = HudLayers.byBrowser(browser);
+                if (layer != null) {
+                    // Drawn anyway, as the main HUD is: an error page says more than nothing.
+                    layer.frame.pageReady = true;
+                    return;
+                }
+
                 WebBrowser active = WebSession.browser();
                 if (active == null || browser != active) return;
 
@@ -98,7 +127,9 @@ public final class WebviewPageLoadHooks {
     private static void injectBridgeScript(WebBrowser browser) {
         try {
             String url = browser.getURL();
-            browser.executeJavaScript(WebviewScriptInject.bridgeSetup(WebGUIAssetServer.base(), WebSession.mode() == WebSession.Mode.HUD_OVERLAY), url != null ? url : "", 0);
+            String layer = WebSession.hudLayerOf(browser);
+            browser.executeJavaScript(WebviewScriptInject.bridgeSetup(WebGUIAssetServer.base(), layer != null, layer),
+                    url != null ? url : "", 0);
         } catch (Throwable t) {
             WebGUIMod.LOGGER.debug("webgui bridge inject: {}", t.toString());
         }

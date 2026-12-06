@@ -27,6 +27,12 @@ public final class Protocol {
     /** {@link Payloads.OpenWeb#mode()}: a transparent overlay. */
     public static final int MODE_HUD = 1;
 
+    /**
+     * The HUD layer {@link Payloads.OpenWeb} opens: the one HUD page every client has. Named
+     * layers beside it travel on {@link Channel#HUD_LAYER}.
+     */
+    public static final String MAIN_HUD_LAYER = "main";
+
     // --- Limits. A reader refuses anything longer, and a client drops the connection on a
     // string over its limit, so a writer must refuse rather than cut.
 
@@ -43,6 +49,10 @@ public final class Protocol {
      * one player's download does not sit in front of everyone else's gameplay packets.
      */
     public static final int ASSET_CHUNK_BYTES = 32 * 1024;
+    /** A HUD layer's name; see {@link HudPlacement#validLayer}. */
+    public static final int MAX_HUD_LAYER_LENGTH = 32;
+    /** A HUD layer's region, {@code x y width height}; see {@link HudPlacement}. */
+    public static final int MAX_HUD_REGION_LENGTH = 64;
 
     /** The channels, by the path under {@link #NAMESPACE}. */
     public enum Channel {
@@ -67,7 +77,9 @@ public final class Protocol {
         /** C2S: one hosted file, please. */
         ASSET_REQUEST("asset_request"),
         /** S2C: one slice of a hosted file. */
-        ASSET_CHUNK("asset_chunk");
+        ASSET_CHUNK("asset_chunk"),
+        /** S2C: open or close a named HUD layer. A client without it has the main HUD only. */
+        HUD_LAYER("hud_layer");
 
         private final String path;
 

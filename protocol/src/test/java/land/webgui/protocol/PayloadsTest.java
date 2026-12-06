@@ -79,6 +79,7 @@ class PayloadsTest {
         assertEquals("webgui:open_web", Protocol.Channel.OPEN_WEB.id());
         assertEquals("webgui:set_main_menu", Protocol.Channel.MAIN_MENU.id());
         assertEquals("webgui:page_event", Protocol.Channel.PAGE_EVENT.id());
-        assertEquals(11, Protocol.Channel.values().length);
+        assertEquals("webgui:hud_layer", Protocol.Channel.HUD_LAYER.id());
+        assertEquals(12, Protocol.Channel.values().length);
     }
 }

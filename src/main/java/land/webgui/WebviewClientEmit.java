@@ -37,7 +37,8 @@ public final class WebviewClientEmit {
         }
         WebBrowser main = WebSession.browser();
         WebBrowser hud  = WebSession.hudBrowser();
-        if (main == null && hud == null) return;
+        java.util.List<WebBrowser> layers = HudLayers.browsers();
+        if (main == null && hud == null && layers.isEmpty()) return;
 
         // GSON.toJson produces a properly escaped JS string literal, e.g. "\"my\\\"event\""
         String encodedName = GSON.toJson(eventName);
@@ -53,6 +54,8 @@ public final class WebviewClientEmit {
 
         if (main != null) executeJs(main, js);
         if (hud != null && hud != main) executeJs(hud, js);
+        // Every HUD layer hears every event: a page listens for the names it cares about.
+        for (WebBrowser layer : layers) executeJs(layer, js);
     }
 
     /**
@@ -87,6 +90,9 @@ public final class WebviewClientEmit {
         WebBrowser hud  = WebSession.hudBrowser();
         if (main != null && WebGUITrustedOrigins.isTrusted(main.getURL())) executeJs(main, js);
         if (hud != null && hud != main && WebGUITrustedOrigins.isTrusted(hud.getURL())) executeJs(hud, js);
+        for (WebBrowser layer : HudLayers.browsers()) {
+            if (WebGUITrustedOrigins.isTrusted(layer.getURL())) executeJs(layer, js);
+        }
     }
 
     private static void executeJs(WebBrowser browser, String js) {

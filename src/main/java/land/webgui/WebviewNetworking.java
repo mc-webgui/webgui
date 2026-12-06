@@ -58,6 +58,7 @@ public final class WebviewNetworking {
         toClient.register(WebviewPayloads.WebviewHelloS2CPayload.TYPE, WebviewPayloads.WebviewHelloS2CPayload.STREAM_CODEC);
         toClient.register(WebviewPayloads.WebviewAssetManifestS2CPayload.TYPE, WebviewPayloads.WebviewAssetManifestS2CPayload.STREAM_CODEC);
         toClient.register(WebviewPayloads.WebviewAssetChunkS2CPayload.TYPE, WebviewPayloads.WebviewAssetChunkS2CPayload.STREAM_CODEC);
+        toClient.register(WebviewPayloads.HudLayerS2CPayload.TYPE, WebviewPayloads.HudLayerS2CPayload.STREAM_CODEC);
         toServer.register(WebviewPayloads.WebviewPageEventC2SPayload.TYPE, WebviewPayloads.WebviewPageEventC2SPayload.STREAM_CODEC);
         toServer.register(WebviewPayloads.WebviewAssetRequestC2SPayload.TYPE, WebviewPayloads.WebviewAssetRequestC2SPayload.STREAM_CODEC);
         //? }
@@ -127,6 +128,8 @@ public final class WebviewNetworking {
                         WebviewPayloads.WebviewAssetManifestS2CPayload.STREAM_CODEC, (payload, ctx) -> {});
                 reg.playToClient(WebviewPayloads.WebviewAssetChunkS2CPayload.TYPE,
                         WebviewPayloads.WebviewAssetChunkS2CPayload.STREAM_CODEC, (payload, ctx) -> {});
+                reg.playToClient(WebviewPayloads.HudLayerS2CPayload.TYPE,
+                        WebviewPayloads.HudLayerS2CPayload.STREAM_CODEC, (payload, ctx) -> {});
             }
         });
     }*/
@@ -207,6 +210,42 @@ public final class WebviewNetworking {
         buf.writeVarInt(PROTOCOL_VERSION);
         buf.writeVarInt(MODE_HUD);
         buf.writeUtf(withPlayerToken(player, url), MAX_URL_LENGTH);
+        ServerPlayNetworking.send(player, WebviewPayloads.OPEN_WEB_CHANNEL, buf);*/
+        //? }
+    }
+
+    /** Whether the player's client can show named HUD layers: WebGUI 2.11.0 or newer. */
+    public static boolean supportsHudLayers(ServerPlayer player) {
+        //? if >=1.20.5 {
+        return ServerPlayNetworking.canSend(player, WebviewPayloads.HudLayerS2CPayload.TYPE);
+        //? } else {
+        /*return ServerPlayNetworking.canSend(player, WebviewPayloads.HUD_LAYER_CHANNEL);*/
+        //? }
+    }
+
+    private static void sendHudLayer(ServerPlayer player, String layer, String url, int z, String region) {
+        //? if >=1.20.5 {
+        ServerPlayNetworking.send(player, new WebviewPayloads.HudLayerS2CPayload(layer, url, z, region));
+        //? } else {
+        /*FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeUtf(layer, land.webgui.protocol.Protocol.MAX_HUD_LAYER_LENGTH);
+        buf.writeUtf(url, MAX_URL_LENGTH);
+        buf.writeVarInt(z);
+        buf.writeUtf(region, land.webgui.protocol.Protocol.MAX_HUD_REGION_LENGTH);
+        ServerPlayNetworking.send(player, WebviewPayloads.HUD_LAYER_CHANNEL, buf);*/
+        //? }
+    }
+
+    /** A HUD with no token and no placeholders: an empty one, {@code about:blank}. */
+    private static void openHudUnsigned(ServerPlayer player, String url) {
+        clearEntityContext(player);
+        //? if >=1.20.5 {
+        ServerPlayNetworking.send(player, new WebviewPayloads.OpenWebS2CPayload(PROTOCOL_VERSION, MODE_HUD, url));
+        //? } else {
+        /*FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeVarInt(PROTOCOL_VERSION);
+        buf.writeVarInt(MODE_HUD);
+        buf.writeUtf(url, MAX_URL_LENGTH);
         ServerPlayNetworking.send(player, WebviewPayloads.OPEN_WEB_CHANNEL, buf);*/
         //? }
     }
@@ -449,6 +488,21 @@ public final class WebviewNetworking {
         PacketDistributor.sendToPlayer(player, new WebviewPayloads.OpenWebS2CPayload(PROTOCOL_VERSION, MODE_HUD, withPlayerToken(player, url)));
     }
 
+    // Whether the player's client can show named HUD layers: WebGUI 2.11.0 or newer.
+    public static boolean supportsHudLayers(ServerPlayer player) {
+        return player.connection.hasChannel(WebviewPayloads.HudLayerS2CPayload.TYPE);
+    }
+
+    private static void sendHudLayer(ServerPlayer player, String layer, String url, int z, String region) {
+        PacketDistributor.sendToPlayer(player, new WebviewPayloads.HudLayerS2CPayload(layer, url, z, region));
+    }
+
+    // A HUD with no token and no placeholders: an empty one, about:blank.
+    private static void openHudUnsigned(ServerPlayer player, String url) {
+        clearEntityContext(player);
+        PacketDistributor.sendToPlayer(player, new WebviewPayloads.OpenWebS2CPayload(PROTOCOL_VERSION, MODE_HUD, url));
+    }
+
     public static void openGuiWithContext(ServerPlayer player, String url, String contextJson) {
         PacketDistributor.sendToPlayer(player, new WebviewPayloads.OpenWebS2CPayload(PROTOCOL_VERSION, MODE_GUI, withPlayerToken(player, url)));
         // The context goes out after the open, not before it. Opening a gui builds a new
@@ -578,6 +632,52 @@ public final class WebviewNetworking {
         return sanitizeUrl(withParam);
     }*/
     //? }
+
+    /**
+     * Opens {@code url} in a HUD layer, where it sits and stacks as {@code placement} says.
+     *
+     * <p>The main layer, at full screen and z 0, goes out as it always has, so every WebGUI client
+     * shows it. Anything else needs a client with HUD layers; an older one still gets a main layer
+     * opened over the whole screen, and nothing at all for a named one.
+     *
+     * @return false when the client cannot show it
+     */
+    public static boolean openHudLayer(ServerPlayer player, String layer, String url,
+                                       land.webgui.protocol.HudPlacement placement) {
+        boolean main = land.webgui.protocol.Protocol.MAIN_HUD_LAYER.equals(layer);
+        boolean layers = supportsHudLayers(player);
+        if (main && (!layers || (placement.full() && placement.z() == 0))) {
+            if (clientKind(player) == ClientKind.ABSENT) {
+                return false;
+            }
+            openHud(player, url);
+            return true;
+        }
+        if (!layers) {
+            return false;
+        }
+        clearEntityContext(player);
+        sendHudLayer(player, layer, withPlayerToken(player, url), placement.z(), placement.region());
+        return true;
+    }
+
+    /**
+     * Closes a HUD layer. A client without HUD layers can only have its main layer emptied, which
+     * it is, with a blank page.
+     *
+     * @return false when the client cannot have that layer
+     */
+    public static boolean closeHudLayer(ServerPlayer player, String layer) {
+        if (supportsHudLayers(player)) {
+            sendHudLayer(player, layer, "", 0, "");
+            return true;
+        }
+        if (!land.webgui.protocol.Protocol.MAIN_HUD_LAYER.equals(layer) || clientKind(player) == ClientKind.ABSENT) {
+            return false;
+        }
+        openHudUnsigned(player, "about:blank");
+        return true;
+    }
 
     private static String sanitizeUrl(String url) {
         if (url == null) {

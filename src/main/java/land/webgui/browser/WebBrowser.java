@@ -281,13 +281,14 @@ public final class WebBrowser {
                 // so losing it was silent: a page where the pointer never becomes a hand reads
                 // as a picture of a page. Only the browser the player is actually looking at
                 // may touch it, and only on the thread that owns the window.
-                if (WebSession.browser() != WebBrowser.this) {
+                if (WebSession.browser() != WebBrowser.this && !land.webgui.WebHudOverlay.ownsCursor(WebBrowser.this)) {
                     return;
                 }
                 net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
                 if (client != null) {
                     client.execute(() -> {
-                        if (!closed && WebSession.browser() == WebBrowser.this) {
+                        if (!closed && (WebSession.browser() == WebBrowser.this
+                                || land.webgui.WebHudOverlay.ownsCursor(WebBrowser.this))) {
                             cursor.set(cssCursor);
                         }
                     });

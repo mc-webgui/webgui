@@ -27,7 +27,9 @@ public class WebGUISettingsScreen extends Screen {
 
     private static final int ROW_HEIGHT = 24;
     private static final int BUTTON_WIDTH = 220;
-    private static final int ROWS = 8;
+    private static final int ROWS = 9;
+    /** How many HUD pages may be open at once, the main one included. */
+    private static final int[] HUD_LAYER_STEPS = {1, 2, 3, 4, 6, 8};
     /** How many screens in the world may have a page at once; off, then a few steps up. */
     private static final int[] SCREEN_STEPS = {0, 1, 2, 4, 8, 16};
 
@@ -45,6 +47,7 @@ public class WebGUISettingsScreen extends Screen {
     private Button hotkeysButton;
     private Button screensButton;
     private Button screenQualityButton;
+    private Button hudLayersButton;
     private Button devToolsButton;
 
     public WebGUISettingsScreen(Screen parent) {
@@ -99,7 +102,12 @@ public class WebGUISettingsScreen extends Screen {
             this.screenQualityButton.setMessage(screenQualityLabel());
         });
 
-        this.devToolsButton = row(left, top + row * 7, devToolsLabel(), "devtools", b -> {
+        this.hudLayersButton = row(left, top + row * 7, hudLayersLabel(), "hudlayers", b -> {
+            WebGUIClientConfig.setHudMaxLayers(next(HUD_LAYER_STEPS, WebGUIClientConfig.hudMaxLayers()));
+            this.hudLayersButton.setMessage(hudLayersLabel());
+        });
+
+        this.devToolsButton = row(left, top + row * 8, devToolsLabel(), "devtools", b -> {
             WebGUIClientConfig.setDevTools(!WebGUIClientConfig.devTools());
             this.devToolsButton.setMessage(devToolsLabel());
         });
@@ -173,6 +181,11 @@ public class WebGUISettingsScreen extends Screen {
         return value("screens", active == 0
                 ? Component.translatable("options.off")
                 : Component.translatable("screen.webgui.settings.screens.value", active));
+    }
+
+    private Component hudLayersLabel() {
+        return value("hudlayers", Component.translatable("screen.webgui.settings.hudlayers.value",
+                WebGUIClientConfig.hudMaxLayers()));
     }
 
     private static final String[] SCREEN_QUALITIES = {"low", "medium", "high", "full"};

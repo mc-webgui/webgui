@@ -82,6 +82,11 @@ public final class WebGUIClient
             context.client().execute(() -> onAssetManifest(payload.revision(), payload.manifest()));
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(WebviewPayloads.HudLayerS2CPayload.TYPE, (payload, context) -> {
+            context.client().execute(() -> handleHudLayer(context.client(), payload.layer(), payload.url(),
+                    payload.z(), payload.region()));
+        });
+
         ClientPlayNetworking.registerGlobalReceiver(WebviewPayloads.WebviewAssetChunkS2CPayload.TYPE, (payload, context) -> {
             // Straight through, off the render thread: a page pulls dozens of files and
             // every one of them would otherwise queue behind a frame.
@@ -130,6 +135,14 @@ public final class WebGUIClient
             String rev      = buf.readUtf(WebviewPayloads.MAX_VERSION_LENGTH);
             String manifest = buf.readUtf(WebviewPayloads.MAX_MANIFEST_LENGTH);
             client.execute(() -> onAssetManifest(rev, manifest));
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(WebviewPayloads.HUD_LAYER_CHANNEL, (client, handler, buf, responseSender) -> {
+            String layer  = buf.readUtf(land.webgui.protocol.Protocol.MAX_HUD_LAYER_LENGTH);
+            String url    = buf.readUtf(WebviewNetworking.MAX_URL_LENGTH);
+            int z         = buf.readVarInt();
+            String region = buf.readUtf(land.webgui.protocol.Protocol.MAX_HUD_REGION_LENGTH);
+            client.execute(() -> handleHudLayer(client, layer, url, z, region));
         });
 
         ClientPlayNetworking.registerGlobalReceiver(WebviewPayloads.ASSET_CHUNK_CHANNEL, (client, handler, buf, responseSender) -> {
@@ -337,6 +350,9 @@ public final class WebGUIClient
                 (payload, ctx) -> ctx.enqueueWork(() -> WebGUIHandshake.onHello(payload.protocolVersion(), payload.modVersion())));
         reg.playToClient(WebviewPayloads.WebviewAssetManifestS2CPayload.TYPE, WebviewPayloads.WebviewAssetManifestS2CPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> onAssetManifest(payload.revision(), payload.manifest())));
+        reg.playToClient(WebviewPayloads.HudLayerS2CPayload.TYPE, WebviewPayloads.HudLayerS2CPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> handleHudLayer(Minecraft.getInstance(), payload.layer(),
+                        payload.url(), payload.z(), payload.region())));
         reg.playToClient(WebviewPayloads.WebviewAssetChunkS2CPayload.TYPE, WebviewPayloads.WebviewAssetChunkS2CPayload.STREAM_CODEC,
                 // Straight through, not enqueued: a page pulls dozens of files and every
                 // one of them would otherwise queue behind a frame.
@@ -394,6 +410,22 @@ public final class WebGUIClient
         }
     }*/
     //? }
+
+    /** A HUD layer opened or closed by the server; see {@link HudLayers#apply}. */
+    private static void handleHudLayer(Minecraft client, String layer, String url, int z, String region) {
+        boolean opening = url != null && !url.isBlank();
+        if (opening && !WebBrowser.ready()) {
+            if (client.player != null) {
+                //? if >=26 {
+                /*client.player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.webgui.mcef_not_ready"));
+                *///? } else {
+                client.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.webgui.mcef_not_ready"), false);
+                //? }
+            }
+            return;
+        }
+        HudLayers.apply(client, layer, url, z, region);
+    }
 
     /**
      * Takes the list of pages a server ships and gets ready to serve them.

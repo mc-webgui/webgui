@@ -2,7 +2,6 @@ package land.webgui.mixin;
 
 import land.webgui.browser.WebBrowser;
 import land.webgui.WebHudOverlay;
-import land.webgui.WebSession;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 //? if >=1.21.5 {
@@ -60,13 +59,15 @@ public class MouseMixin {
         /*double mx = client.mouseHandler.xpos() / win.getGuiScale();
         double my = client.mouseHandler.ypos() / win.getGuiScale();
         *///? }
-        if (!WebHudOverlay.containsMouse(mx, my, client)) {
+        // The topmost HUD page under the mouse takes the click; where there is none, the game does.
+        WebHudOverlay.Target target = WebHudOverlay.targetAt(mx, my, client);
+        if (target == null) {
             return;
         }
-        WebBrowser browser = WebSession.browser();
+        WebBrowser browser = target.browser();
         if (browser != null) {
-            int lx = WebHudOverlay.toBrowserLocalX(mx, client);
-            int ly = WebHudOverlay.toBrowserLocalY(my, client);
+            int lx = WebHudOverlay.localX(target, mx, client);
+            int ly = WebHudOverlay.localY(target, my, client);
             browser.setFocus(true);
             //? if >=1.21.5 {
             //? if >=1.21.5 {
@@ -112,14 +113,12 @@ public class MouseMixin {
         *///? }
             return;
         }
-        WebBrowser browser = WebSession.browser();
-        if (browser == null) {
-            return;
-        }
         double mx = x / win.getGuiScale();
         double my = y / win.getGuiScale();
-        if (WebHudOverlay.containsMouse(mx, my, client)) {
-            browser.sendMouseMove((int) x, (int) y);
+        WebHudOverlay.Target target = WebHudOverlay.targetAt(mx, my, client);
+        if (target != null) {
+            target.browser().sendMouseMove(WebHudOverlay.localX(target, mx, client),
+                    WebHudOverlay.localY(target, my, client));
         }
     }
 
@@ -144,15 +143,13 @@ public class MouseMixin {
         /*double mx = client.mouseHandler.xpos() / win.getGuiScale();
         double my = client.mouseHandler.ypos() / win.getGuiScale();
         *///? }
-        if (!WebHudOverlay.containsMouse(mx, my, client)) {
+        WebHudOverlay.Target target = WebHudOverlay.targetAt(mx, my, client);
+        if (target == null) {
             return;
         }
-        WebBrowser browser = WebSession.browser();
-        if (browser == null) {
-            return;
-        }
-        int lx = WebHudOverlay.toBrowserLocalX(mx, client);
-        int ly = WebHudOverlay.toBrowserLocalY(my, client);
+        WebBrowser browser = target.browser();
+        int lx = WebHudOverlay.localX(target, mx, client);
+        int ly = WebHudOverlay.localY(target, my, client);
         browser.setFocus(true);
         browser.sendMouseWheel(lx, ly, (int) vertical, (int) horizontal);
         ci.cancel();

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.11.0 - 2026-12-07
+
+Several HUD pages at once.
+
+### Added
+- **HUD layers.** A server can show several HUD pages at once, each a named layer with a browser of its own: a quest tracker, a minimap and a party list from different sources, without merging them into one app. `/webgui hud <targets> <url> [layer] [x y width height [z]]` opens one, and `/webgui hud <targets> close [layer]` closes it; without a layer it is the main HUD, as before. The region is in page pixels or percent of the screen, with a negative `x` or `y` counted from the right or bottom edge (`-8 8 200 120` is a box near the top right corner), so a small widget costs a small texture; layers with a higher `z` are drawn over lower ones. In code: `WebviewApi.openHud(player, url, layer, region, z)`, `closeHud` and `supportsHudLayers` on the mod, the same on `WebGUI` on Paper. ([#55](https://github.com/mc-webgui/webgui/issues/55))
+- A page finds its layer in `window.webgui.hudLayer`: `"main"`, the layer's name, or `null` outside a HUD.
+- Every HUD layer gets the player's state and the server's events, may hide vanilla HUD elements, and may register hotkeys; a key one layer holds is refused to the others. Named layers stay open under a full-screen page.
+- While the HUD has the mouse, a click goes to the topmost layer under the cursor.
+- A client setting, **HUD pages** (4 by default, up to 8), caps how many HUD pages a server may open at once, the main one included.
+
+### Changed
+- `closeGui()` from a HUD page closes only its own layer. Before, a HUD page closed whatever full-screen page was open over it instead.
+- On a client with HUD layers, leaving a WorldGuard region whose HUD replaced no auto HUD now closes the HUD rather than leaving an empty one open.
+- A layer, region and z after the URL in `/webgui hud` are read as such, so the URL is the first word, or the text in quotes.
+
+### Compatibility
+- Named layers need WebGUI 2.11.0 on the client; the server checks, and the command reports who was skipped. The main layer works with every 2.x client.
+
 ## 2.10.0 - 2026-12-07
 
 Pages that work with the server's plugins, and more ways to open them: on join, from any block of a type, from other plugins' items, from Citizens NPCs and WorldGuard regions.

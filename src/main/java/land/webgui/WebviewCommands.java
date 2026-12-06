@@ -117,6 +117,71 @@ public final class WebviewCommands {
     }
 
     /**
+     * {@code /webgui hud <targets> <url> [layer] [x y width height [z]]} and
+     * {@code /webgui hud <targets> close [layer]}. The URL stays a greedy argument, as it always
+     * was, and what follows it is read by {@link land.webgui.protocol.HudCommand}.
+     */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> hudCommand() {
+        return Commands.literal("hud")
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .then(Commands.literal("close")
+                                .executes(ctx -> closeHud(ctx, ""))
+                                .then(Commands.argument("layer", land.webgui.compat.Args.greedyString())
+                                        .executes(ctx -> closeHud(ctx, StringArgumentType.getString(ctx, "layer")))))
+                        .then(Commands.argument("url", land.webgui.compat.Args.greedyString())
+                                .executes(WebviewCommands::openHud)));
+    }
+
+    private static int openHud(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
+        land.webgui.protocol.HudCommand hud;
+        try {
+            hud = land.webgui.protocol.HudCommand.parse(StringArgumentType.getString(ctx, "url"));
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+        int sent = 0;
+        for (ServerPlayer p : players) {
+            if (WebviewNetworking.openHudLayer(p, hud.layer(), hud.url(), hud.placement())) {
+                sent++;
+            }
+        }
+        reportHud(ctx, "Web HUD", hud.layer(), sent, players.size());
+        return sent;
+    }
+
+    private static int closeHud(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx, String text)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
+        String layer = land.webgui.protocol.HudCommand.closeLayer(text);
+        if (layer == null) {
+            ctx.getSource().sendFailure(Component.literal("Not a layer name: " + text));
+            return 0;
+        }
+        int sent = 0;
+        for (ServerPlayer p : players) {
+            if (WebviewNetworking.closeHudLayer(p, layer)) {
+                sent++;
+            }
+        }
+        reportHud(ctx, "Web HUD closed", layer, sent, players.size());
+        return sent;
+    }
+
+    /** One line for a hud command: how many got it, and how many have a WebGUI without layers. */
+    private static void reportHud(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx,
+                                  String what, String layer, int sent, int targeted) {
+        String where = land.webgui.protocol.Protocol.MAIN_HUD_LAYER.equals(layer) ? "" : " (layer " + layer + ")";
+        String skipped = sent < targeted
+                ? ", " + (targeted - sent) + " skipped: no WebGUI, or one without HUD layers (before 2.11.0)"
+                : "";
+        ctx.getSource().sendSuccess(
+                () -> Component.literal(what + where + " -> " + sent + " player(s)" + skipped), true);
+    }
+
+    /**
      * Who may run {@code /webgui}: game masters, permission level 2. From 26.4 the game takes
      * only its own permission checks here and refuses a lambda when the commands are built.
      */
@@ -204,20 +269,7 @@ public final class WebviewCommands {
                                             ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
                                             return 1;
                                         }))
-                                .then(Commands.literal("hud")
-                                        .then(Commands.argument("targets", EntityArgument.players())
-                                                .then(Commands.argument("url", land.webgui.compat.Args.greedyString())
-                                                        .executes(ctx -> {
-                                                            Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
-                                                            String url = StringArgumentType.getString(ctx, "url");
-                                                            for (ServerPlayer p : players) {
-                                                                WebviewNetworking.openHud(p, url);
-                                                            }
-                                                            ctx.getSource().sendSuccess(
-                                                                    () -> Component.literal("Web HUD → " + players.size() + " player(s)"),
-                                                                    true);
-                                                            return players.size();
-                                                        }))))));
+                                .then(hudCommand())));
     }
     //? } else {
     /*public static void register() {
@@ -288,20 +340,7 @@ public final class WebviewCommands {
                                     ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
                                     return 1;
                                 }))
-                        .then(Commands.literal("hud")
-                                .then(Commands.argument("targets", EntityArgument.players())
-                                        .then(Commands.argument("url", land.webgui.compat.Args.greedyString())
-                                                .executes(ctx -> {
-                                                    Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
-                                                    String url = StringArgumentType.getString(ctx, "url");
-                                                    for (ServerPlayer p : players) {
-                                                        WebviewNetworking.openHud(p, url);
-                                                    }
-                                                    ctx.getSource().sendSuccess(
-                                                            () -> Component.literal("Web HUD -> " + players.size() + " player(s)"),
-                                                            true);
-                                                    return players.size();
-                                                })))));
+                        .then(hudCommand()));
     }*/
     //? }
 }
