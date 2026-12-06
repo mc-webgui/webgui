@@ -128,7 +128,7 @@ public final class WebGUIKeys {
             tryOpenMainMenu(client);
         }
         while (hudInteractive.consumeClick()) {
-            if (!WebHudOverlay.isHudVisible() || Mc.screen(client) != null) {
+            if (!WebHudOverlay.anyVisible() || Mc.screen(client) != null) {
                 continue;
             }
             WebHudOverlay.toggleInteractive(client);
@@ -136,8 +136,18 @@ public final class WebGUIKeys {
         while (devtools.consumeClick()) {
             // The screen has its own F12: a page in a screen gets the key before any key
             // binding does, so this is only ever the HUD.
-            WebGUIDevToolsWindow.open(WebSession.hudBrowser());
+            WebGUIDevToolsWindow.open(devToolsTarget(client));
         }
+    }
+
+    /** The main HUD page, or else the topmost HUD layer. */
+    private static WebBrowser devToolsTarget(Minecraft client) {
+        WebBrowser main = WebSession.hudBrowser();
+        if (main != null) {
+            return main;
+        }
+        var visible = WebHudOverlay.visible(client);
+        return visible.isEmpty() ? null : visible.get(visible.size() - 1).browser();
     }
 
     private static void tryOpenMainMenu(Minecraft client) {

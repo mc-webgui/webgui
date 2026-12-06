@@ -33,9 +33,25 @@ public final class WebSession {
         return mode;
     }
 
+    /**
+     * The HUD layer {@code browser} shows: {@code main} for the main HUD, parked or not, the
+     * layer's name for a named one, and null for anything else, such as a full-screen page.
+     */
+    public static String hudLayerOf(WebBrowser target) {
+        if (target == null) {
+            return null;
+        }
+        if (target == hudBrowser()) {
+            return land.webgui.protocol.Protocol.MAIN_HUD_LAYER;
+        }
+        HudLayers.Layer layer = HudLayers.byBrowser(target);
+        return layer != null ? layer.name : null;
+    }
+
     public static void dispose() {
         closeActiveBrowser();
         closeSuspendedHudBrowser();
+        HudLayers.closeAll();
         mode = Mode.NONE;
         WebviewClientBridge.clearCache();
     }
@@ -44,8 +60,9 @@ public final class WebSession {
         // Whatever the closing page hid comes back with it.
         if (mode == Mode.GUI_SCREEN) {
             WebVanillaHud.clearGui();
-        } else if (mode == Mode.HUD_OVERLAY) {
-            WebVanillaHud.clearHud();
+        } else if (mode == Mode.HUD_OVERLAY && browser != null) {
+            WebVanillaHud.clearHud(browser.nativeId());
+            PageHotkeys.forget(browser.nativeId());
         }
         if (browser != null) {
             browser.close();
@@ -55,7 +72,8 @@ public final class WebSession {
 
     private static void closeSuspendedHudBrowser() {
         if (suspendedHudBrowser != null) {
-            WebVanillaHud.clearHud();
+            WebVanillaHud.clearHud(suspendedHudBrowser.nativeId());
+            PageHotkeys.forget(suspendedHudBrowser.nativeId());
             suspendedHudBrowser.close();
             suspendedHudBrowser = null;
         }
@@ -81,7 +99,8 @@ public final class WebSession {
      * opened in: a parked HUD comes back as a HUD, and a GUI is never turned into one.
      */
     private static String bridgeScript(boolean hud) {
-        return WebviewScriptInject.bridgeSetup(WebGUIAssetServer.base(), hud);
+        return WebviewScriptInject.bridgeSetup(WebGUIAssetServer.base(), hud,
+                hud ? land.webgui.protocol.Protocol.MAIN_HUD_LAYER : null);
     }
 
     public static WebBrowser openForGui(String url) {
@@ -129,7 +148,8 @@ public final class WebSession {
         if (origin.isEmpty()) {
             return;
         }
-        boolean any = reloadIfBundled(browser, origin) | reloadIfBundled(suspendedHudBrowser, origin);
+        boolean any = reloadIfBundled(browser, origin) | reloadIfBundled(suspendedHudBrowser, origin)
+                | HudLayers.reloadBundled(origin);
         if (any) {
             // The bridge only pushes what changed, and a reloaded page has nothing.
             WebviewClientBridge.clearCache();

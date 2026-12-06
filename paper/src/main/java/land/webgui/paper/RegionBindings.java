@@ -222,13 +222,16 @@ final class RegionBindings implements Listener {
         }
     }
 
-    /** The HUD the player had before the region's: the auto HUD, or an empty one when there is none. */
+    /**
+     * The HUD the player had before the region's: the auto HUD, or none when there is none. A
+     * client without HUD layers cannot be told to close it, so it gets an empty one.
+     */
     private void restoreHud(Player player) {
         PaperConfig config = plugin.config();
         if (config.autoHudOnJoin() && !config.autoHudUrl().isEmpty()) {
             plugin.pages().open(player, Protocol.MODE_HUD, config.autoHudUrl());
         } else {
-            plugin.pages().openUnsigned(player, Protocol.MODE_HUD, "about:blank");
+            plugin.pages().closeHud(player, Protocol.MAIN_HUD_LAYER);
         }
     }
 

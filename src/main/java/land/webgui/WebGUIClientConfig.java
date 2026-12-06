@@ -59,6 +59,12 @@ public final class WebGUIClientConfig {
     private int screenMaxActive = 4;
 
     /**
+     * How many HUD pages a server may show at once, the main one included. Each is a browser of
+     * its own drawn over the game every frame, so this bounds what HUD layers cost.
+     */
+    private int hudMaxLayers = 4;
+
+    /**
      * How much the pages on screens in the world may draw: 0 low, 1 medium, 2 high, 3 full.
      * Sets how many frames they may paint and pixels they may send to the GPU together, a
      * second, and how sharp a distant one is drawn; full draws every page at its own size and
@@ -200,6 +206,20 @@ public final class WebGUIClientConfig {
             return;
         }
         instance.screenMaxActive = wanted;
+        save();
+    }
+
+    /** Clamped: one is the main HUD alone, and past eight a HUD is a second game screen. */
+    public static int hudMaxLayers() {
+        return Math.min(8, Math.max(1, instance.hudMaxLayers));
+    }
+
+    public static void setHudMaxLayers(int value) {
+        int wanted = Math.min(8, Math.max(1, value));
+        if (instance.hudMaxLayers == wanted) {
+            return;
+        }
+        instance.hudMaxLayers = wanted;
         save();
     }
 

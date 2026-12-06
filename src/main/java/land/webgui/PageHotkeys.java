@@ -7,6 +7,7 @@ import land.webgui.compat.Mc;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -23,9 +24,10 @@ import java.util.Set;
  * In exchange they are kept out of the way of the game's: a key any key mapping is bound to
  * is refused, and the player can switch page hotkeys off altogether in the mod's settings.
  *
- * <p>Only the HUD page can register, because only it is on screen while the player plays:
- * a full-screen page has the keyboard to itself anyway. What it registered is forgotten when
- * it closes or goes to another address, and when the player leaves the server.
+ * <p>Only HUD pages can register, because only they are on screen while the player plays: a
+ * full-screen page has the keyboard to itself anyway. Each HUD layer registers its own, and a
+ * key one layer holds is refused to the others. What a page registered is forgotten when it
+ * closes or goes to another address, and when the player leaves the server.
  */
 public final class PageHotkeys {
     private static final Gson GSON = new Gson();
@@ -36,24 +38,32 @@ public final class PageHotkeys {
     private record Hotkey(String id, InputConstants.Key key) {}
 
     // Registered from the browser's thread, polled on the game's: every access holds the lock.
-    private static final Map<String, Hotkey> hotkeys = new LinkedHashMap<>();
-    private static final Set<String> held = new HashSet<>();
-    /** The HUD browser the keys belong to; another one in its place has registered nothing. */
-    private static int owner = -1;
+    /** By the native id of the HUD browser that registered them. */
+    private static final Map<Integer, Map<String, Hotkey>> hotkeys = new LinkedHashMap<>();
+    private static final Map<Integer, Set<String>> held = new HashMap<>();
 
     private PageHotkeys() {}
 
+    /** The HUD page with this native id, the main one or a named layer; null for any other. */
+    private static WebBrowser hudPage(int browserId) {
+        // The HUD parked behind a full-screen page counts: it reloads there too, and keys
+        // refused then would stay refused once the player is back in the game.
+        WebBrowser main = WebSession.hudBrowser();
+        if (main != null && main.nativeId() == browserId) {
+            return main;
+        }
+        HudLayers.Layer layer = HudLayers.byNativeId(browserId);
+        return layer != null ? layer.browser : null;
+    }
+
     /**
-     * Registers a key for the HUD page; null when it was registered, otherwise why not.
+     * Registers a key for a HUD page; null when it was registered, otherwise why not.
      *
      * @param browserId the native id of the browser asking
      */
     static String register(int browserId, String id, String keySpec) {
-        // The HUD parked behind a full-screen page counts: it reloads there too, and keys
-        // refused then would stay refused once the player is back in the game.
-        WebBrowser hud = WebSession.hudBrowser();
-        if (hud == null || hud.nativeId() != browserId) {
-            return "only the HUD page can register hotkeys";
+        if (hudPage(browserId) == null) {
+            return "only a HUD page can register hotkeys";
         }
         if (!WebGUIClientConfig.pageHotkeys()) return "the player has switched page hotkeys off";
         if (id == null || id.isBlank() || id.length() > MAX_ID_LENGTH) return "bad id";
@@ -62,64 +72,83 @@ public final class PageHotkeys {
         String taken = boundTo(key);
         if (taken != null) return "the key is already bound to " + taken;
         synchronized (hotkeys) {
-            if (owner != browserId) {
-                hotkeys.clear();
-                held.clear();
-                owner = browserId;
+            for (Map.Entry<Integer, Map<String, Hotkey>> page : hotkeys.entrySet()) {
+                for (Hotkey other : page.getValue().values()) {
+                    boolean same = page.getKey() == browserId && other.id().equals(id);
+                    if (!same && other.key().equals(key)) {
+                        return page.getKey() == browserId
+                                ? "the key is already registered as " + other.id()
+                                : "another HUD page already registered the key";
+                    }
+                }
             }
-            for (Hotkey other : hotkeys.values()) {
-                if (!other.id().equals(id) && other.key().equals(key)) return "the key is already registered as " + other.id();
-            }
-            if (!hotkeys.containsKey(id) && hotkeys.size() >= MAX) return "too many hotkeys";
-            hotkeys.put(id, new Hotkey(id, key));
-            held.remove(id);
+            Map<String, Hotkey> mine = hotkeys.computeIfAbsent(browserId, k -> new LinkedHashMap<>());
+            if (!mine.containsKey(id) && mine.size() >= MAX) return "too many hotkeys";
+            mine.put(id, new Hotkey(id, key));
+            Set<String> down = held.get(browserId);
+            if (down != null) down.remove(id);
         }
         return null;
     }
 
     static void unregister(int browserId, String id) {
         synchronized (hotkeys) {
-            if (owner != browserId || id == null) return;
-            hotkeys.remove(id);
-            held.remove(id);
+            Map<String, Hotkey> mine = hotkeys.get(browserId);
+            if (mine == null || id == null) return;
+            mine.remove(id);
+            Set<String> down = held.get(browserId);
+            if (down != null) down.remove(id);
         }
     }
 
-    /** Forgets every key: the HUD closed or left its page, or the player left the server. */
+    /** Forgets one page's keys: it closed or left its page. */
+    static void forget(int browserId) {
+        synchronized (hotkeys) {
+            hotkeys.remove(browserId);
+            held.remove(browserId);
+        }
+    }
+
+    /** Forgets every key: the player left the server, or switched page hotkeys off. */
     public static void clear() {
         synchronized (hotkeys) {
             hotkeys.clear();
             held.clear();
-            owner = -1;
         }
     }
 
     /** Called when a browser starts loading a document: a page's keys do not outlive it. */
     static void onLoadStart(WebBrowser browser) {
-        synchronized (hotkeys) {
-            if (browser != null && browser.nativeId() == owner) clear();
-        }
+        if (browser != null) forget(browser.nativeId());
     }
 
     public static void tick(Minecraft client) {
-        WebBrowser hud = WebSession.hudBrowser();
         synchronized (hotkeys) {
             if (hotkeys.isEmpty()) return;
-            if (hud == null || hud.nativeId() != owner) {
-                clear();
-                return;
-            }
             // Like the game's own keys: nothing while a screen is open, chat and inventory
             // included. A key held when one opens is let go of, so the page is not left
             // thinking it is still down.
-            boolean listening = Mc.screen(client) == null && WebGUIClientConfig.pageHotkeys()
-                    && WebSession.mode() == WebSession.Mode.HUD_OVERLAY;
-            for (Hotkey hotkey : hotkeys.values()) {
-                boolean down = listening && isDown(client, hotkey.key());
-                if (down && held.add(hotkey.id())) {
-                    send(hud, "hotkey", hotkey.id());
-                } else if (!down && held.remove(hotkey.id())) {
-                    send(hud, "hotkeyup", hotkey.id());
+            boolean listening = Mc.screen(client) == null && WebGUIClientConfig.pageHotkeys();
+            var pages = hotkeys.entrySet().iterator();
+            while (pages.hasNext()) {
+                var page = pages.next();
+                WebBrowser browser = hudPage(page.getKey());
+                if (browser == null) {
+                    pages.remove();
+                    held.remove(page.getKey());
+                    continue;
+                }
+                // The main HUD hears its keys only while it is the page on screen, not parked.
+                boolean hears = listening && (browser != WebSession.hudBrowser()
+                        || WebSession.mode() == WebSession.Mode.HUD_OVERLAY);
+                Set<String> down = held.computeIfAbsent(page.getKey(), k -> new HashSet<>());
+                for (Hotkey hotkey : page.getValue().values()) {
+                    boolean pressed = hears && isDown(client, hotkey.key());
+                    if (pressed && down.add(hotkey.id())) {
+                        send(browser, "hotkey", hotkey.id());
+                    } else if (!pressed && down.remove(hotkey.id())) {
+                        send(browser, "hotkeyup", hotkey.id());
+                    }
                 }
             }
         }

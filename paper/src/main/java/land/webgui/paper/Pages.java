@@ -3,6 +3,7 @@ package land.webgui.paper;
 import java.time.Instant;
 import java.util.UUID;
 import land.webgui.protocol.MainMenuUrls;
+import land.webgui.protocol.HudPlacement;
 import land.webgui.protocol.Payloads;
 import land.webgui.protocol.Protocol;
 import land.webgui.protocol.SignedToken;
@@ -81,6 +82,47 @@ final class Pages {
         }
         send(player, Protocol.Channel.ENTITY_CONTEXT, new Payloads.EntityContext(entityJson).encode());
         return true;
+    }
+
+    /** Whether the player's client can show named HUD layers: WebGUI 2.11.0 or newer. */
+    static boolean supportsHudLayers(Player player) {
+        return listens(player, Protocol.Channel.HUD_LAYER);
+    }
+
+    /**
+     * Opens {@code url} in a HUD layer, where {@code placement} puts it. The main layer over the
+     * whole screen at z 0 goes out as a HUD always has, so every WebGUI client shows it; anything
+     * else needs a client with HUD layers, and an older one gets the main layer over the whole
+     * screen, or nothing for a named one.
+     *
+     * @return false when the client cannot show it
+     * @throws IllegalArgumentException when the URL, with its token, is longer than a client accepts
+     */
+    boolean openHud(Player player, String layer, String url, HudPlacement placement) {
+        boolean main = Protocol.MAIN_HUD_LAYER.equals(layer);
+        boolean layers = supportsHudLayers(player);
+        if (main && (!layers || (placement.full() && placement.z() == 0))) {
+            return open(player, Protocol.MODE_HUD, url);
+        }
+        if (!layers || !loggedIn(player)) {
+            return false;
+        }
+        byte[] payload = new Payloads.HudLayer(layer, withToken(player, url), placement.z(), placement.region()).encode();
+        send(player, Protocol.Channel.ENTITY_CONTEXT, new Payloads.EntityContext("null").encode());
+        return send(player, Protocol.Channel.HUD_LAYER, payload);
+    }
+
+    /**
+     * Closes a HUD layer. A client without HUD layers can only have its main layer emptied, which
+     * it is, with a blank page.
+     *
+     * @return false when the client cannot have that layer
+     */
+    boolean closeHud(Player player, String layer) {
+        if (supportsHudLayers(player)) {
+            return send(player, Protocol.Channel.HUD_LAYER, new Payloads.HudLayer(layer, "", 0, "").encode());
+        }
+        return Protocol.MAIN_HUD_LAYER.equals(layer) && openUnsigned(player, Protocol.MODE_HUD, "about:blank");
     }
 
     boolean emit(Player player, String eventName, String json) {

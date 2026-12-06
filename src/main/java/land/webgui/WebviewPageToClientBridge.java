@@ -94,10 +94,10 @@ public final class WebviewPageToClientBridge {
             }
             // The vanilla HUD elements this page draws for itself. Only ever hides parts of
             // the player's own screen, and only while this page is on it; see WebVanillaHud.
+            // Which page asked is told by its browser, not by what the page says it is.
             case "vanilla" -> {
-                boolean hud = obj.has("hud") && obj.get("hud").isJsonPrimitive() && obj.get("hud").getAsBoolean();
                 var names = obj.has("hide") && obj.get("hide").isJsonArray() ? obj.getAsJsonArray("hide") : null;
-                Minecraft.getInstance().execute(() -> WebVanillaHud.set(hud, names));
+                Minecraft.getInstance().execute(() -> WebVanillaHud.set(browserId, names));
             }
             // Spoken as the player, so only from where commands are allowed from too.
             case "chat" -> {
@@ -132,13 +132,21 @@ public final class WebviewPageToClientBridge {
                 }
                 return;
             }
+            // Closes the page that asked: a HUD layer closes itself and leaves a full-screen
+            // page, or the other layers, where they are.
             case "close" -> {
                 Minecraft mc = Minecraft.getInstance();
                 mc.execute(() -> {
-                    if (Mc.screen(mc) instanceof WebViewScreen) {
+                    HudLayers.Layer layer = HudLayers.byNativeId(browserId);
+                    WebBrowser hud = WebSession.hudBrowser();
+                    if (layer != null) {
+                        HudLayers.close(layer.name);
+                    } else if (hud != null && hud.nativeId() == browserId) {
+                        if (WebHudOverlay.isHudVisible()) {
+                            WebHudOverlay.closeHud(mc);
+                        }
+                    } else if (Mc.screen(mc) instanceof WebViewScreen) {
                         Mc.screen(mc).onClose();
-                    } else if (WebHudOverlay.isHudVisible()) {
-                        WebHudOverlay.toggleHud(mc);
                     }
                 });
             }

@@ -33,6 +33,14 @@ public final class WebviewScriptInject {
     }
 
     public static String bridgeSetup(String assetsBase, boolean hudMode) {
+        return bridgeSetup(assetsBase, hudMode, hudMode ? land.webgui.protocol.Protocol.MAIN_HUD_LAYER : null);
+    }
+
+    /**
+     * @param hudLayer the HUD layer the page is in, {@code main} or a named one; null for a page
+     *                 that is not a HUD
+     */
+    public static String bridgeSetup(String assetsBase, boolean hudMode, String hudLayer) {
         // Encoded rather than interpolated: it is a URL built at runtime, and a quote in
         // it would turn this whole script into a syntax error at the worst moment.
         String base = GSON.toJson(assetsBase == null ? "" : assetsBase);
@@ -46,14 +54,18 @@ public final class WebviewScriptInject {
                   window.webgui.assetsBase = %s;
                   // Whether this page is the HUD overlay rather than a full screen. A HUD
                   // is sized for glanceable content, so a page worth writing for both
-                  // needs to know which one it is in.
-                  window.webgui.isHud = %s;
+                  // needs to know which one it is in. The first injection into a document
+                  // knows which browser it is in; a later one, from the page server, can only
+                  // guess, so it does not overwrite it.
+                  if (typeof window.webgui.isHud !== 'boolean') window.webgui.isHud = %s;
+                  // Which HUD layer: "main", or the name the server gave it. Null outside a HUD.
+                  if (!('hudLayer' in window.webgui)) window.webgui.hudLayer = %s;
                   // The game's own resources, as the player's resource packs have them:
                   // gameAssets + 'minecraft/textures/item/diamond.png'.
                   window.webgui.gameAssets = %s;
                   // A stylesheet declaring the game's own font as "Minecraft":
                   // <link rel="stylesheet" href="..."> and font-family: Minecraft.
-                  window.webgui.gameFont = %s;""".formatted(base, hudMode, gameAssets, gameFont) + """
+                  window.webgui.gameFont = %s;""".formatted(base, hudMode, GSON.toJson(hudLayer), gameAssets, gameFont) + """
 
                   // webgui://whatever.html, as a link a page can actually click.
                   //

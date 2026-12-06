@@ -52,7 +52,8 @@ public final class WebviewClientBridge {
         // open, with nothing in the log to say so.
         boolean hasMain = main != null && (!requireTexture || main.isTextureReady());
         boolean hasHud  = hud  != null && hud != main;
-        if (!hasMain && !hasHud) return;
+        java.util.List<WebBrowser> layers = HudLayers.browsers();
+        if (!hasMain && !hasHud && layers.isEmpty()) return;
 
         JsonObject payload = buildPayload(client, player);
         String clientJson = GSON.toJson(payload);
@@ -88,6 +89,7 @@ public final class WebviewClientBridge {
 
         if (hasMain) executeJs(main, js);
         if (hasHud)  executeJs(hud,  js);
+        for (WebBrowser layer : layers) executeJs(layer, js);
     }
 
     /**

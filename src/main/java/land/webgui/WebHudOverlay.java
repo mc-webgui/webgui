@@ -43,15 +43,31 @@ public final class WebHudOverlay {
     private static boolean hudVisible;
     private static boolean hudPageReady;
     private static boolean hudInteractive;
-    private static int lastPixelW = -1;
-    private static int lastPixelH = -1;
+    /** Where the main layer sits; the whole screen unless the server placed it. */
+    private static final HudLayers.Frame MAIN = new HudLayers.Frame();
     private static boolean cursorUnlockedForWebHud;
     private static boolean restoreHudAfterGuiClose;
+    /** The HUD page under the mouse while the HUD has it, the one whose cursor shows. */
+    private static volatile WebBrowser hovered;
+
+    /** A HUD page on screen, with where it is. */
+    public record Target(WebBrowser browser, HudLayers.Frame frame) {}
 
     private WebHudOverlay() {}
 
+    /** Whether the main HUD layer is shown. */
     public static boolean isHudVisible() {
         return hudVisible;
+    }
+
+    /** Whether any HUD page is shown: the main layer, or a named one. */
+    public static boolean anyVisible() {
+        return hudVisible || !HudLayers.isEmpty();
+    }
+
+    /** Whether {@code browser} is the HUD page under the mouse, the one that may set the cursor. */
+    public static boolean ownsCursor(WebBrowser browser) {
+        return hudInteractive && browser != null && browser == hovered;
     }
 
     public static boolean isHudInteractive() {
@@ -66,14 +82,7 @@ public final class WebHudOverlay {
         if (client == null || !WebBrowser.ready()) {
             return false;
         }
-        boolean hasGui1 = Mc.screen(client) != null;
-        if (!hudVisible || !hudInteractive || hasGui1) {
-            return false;
-        }
-        if (WebSession.mode() != WebSession.Mode.HUD_OVERLAY) {
-            return false;
-        }
-        return WebSession.browser() != null;
+        return hudInteractive && Mc.screen(client) == null && anyVisible();
     }
 
     public static boolean shouldForwardHudArrowKeys(Minecraft client) {
@@ -97,7 +106,7 @@ public final class WebHudOverlay {
         if (client == null || Mc.screen(client) != null) {
             return false;
         }
-        if (!hudVisible || !hudInteractive) {
+        if (!anyVisible() || !hudInteractive) {
             return false;
         }
         return client.level != null;
@@ -107,7 +116,10 @@ public final class WebHudOverlay {
         if (Mc.screen(client) != null) {
             return;
         }
-        if (!hudVisible) {
+        if (!anyVisible()) {
+            // The last HUD page closed while it had the mouse: nothing is left to hold it.
+            hudInteractive = false;
+            hovered = null;
             if (cursorUnlockedForWebHud) {
                 client.mouseHandler.grabMouse();
                 cursorUnlockedForWebHud = false;
@@ -126,6 +138,11 @@ public final class WebHudOverlay {
     }
 
     public static void applyServerOpen(Minecraft client, String url) {
+        applyServerOpen(client, url, land.webgui.protocol.HudPlacement.FULL);
+    }
+
+    /** Opens the main layer where {@code placement} puts it. */
+    static void applyServerOpen(Minecraft client, String url, land.webgui.protocol.HudPlacement placement) {
         String u = url == null || url.isBlank() ? StartUrls.primary() : url;
         if (Mc.screen(client) != null) {
             Mc.openScreen(client, null);
@@ -134,10 +151,27 @@ public final class WebHudOverlay {
         hudVisible = true;
         hudPageReady = false;
         hudInteractive = false;
-        lastPixelW = -1;
-        lastPixelH = -1;
+        MAIN.placement = placement;
+        MAIN.order = HudLayers.nextOrder();
+        MAIN.forgetSize();
         WebSession.openForHud(u);
         resizeBrowser(client);
+    }
+
+    /** Closes the main layer, as its own page's closeGui() does. */
+    static void closeHud(Minecraft client) {
+        hudVisible = false;
+        hudPageReady = false;
+        WebSession.closeHudOnly();
+        MAIN.forgetSize();
+        MAIN.placement = land.webgui.protocol.HudPlacement.FULL;
+        if (!anyVisible()) {
+            hudInteractive = false;
+            if (cursorUnlockedForWebHud) {
+                client.mouseHandler.grabMouse();
+                cursorUnlockedForWebHud = false;
+            }
+        }
     }
 
     public static void toggleHud(Minecraft client) {
@@ -149,20 +183,14 @@ public final class WebHudOverlay {
             return;
         }
         if (hudVisible) {
-            hudVisible = false;
-            hudPageReady = false;
-            hudInteractive = false;
-            WebSession.closeHudOnly();
-            lastPixelW = -1;
-            lastPixelH = -1;
-            if (cursorUnlockedForWebHud) {
-                client.mouseHandler.grabMouse();
-                cursorUnlockedForWebHud = false;
-            }
+            closeHud(client);
         } else {
             hudVisible = true;
             hudPageReady = false;
             hudInteractive = false;
+            MAIN.placement = land.webgui.protocol.HudPlacement.FULL;
+            MAIN.order = HudLayers.nextOrder();
+            MAIN.forgetSize();
             WebSession.openForHud(StartUrls.primary());
             resizeBrowser(client);
         }
@@ -172,8 +200,7 @@ public final class WebHudOverlay {
         if (!WebBrowser.ready()) {
             return;
         }
-        boolean hasGui7 = Mc.screen(client) != null;
-        if (!hudVisible || hasGui7) {
+        if (!anyVisible() || Mc.screen(client) != null) {
             return;
         }
         hudInteractive = !hudInteractive;
@@ -201,8 +228,9 @@ public final class WebHudOverlay {
         hudInteractive = false;
         restoreHudAfterGuiClose = false;
         cursorUnlockedForWebHud = false;
-        lastPixelW = -1;
-        lastPixelH = -1;
+        hovered = null;
+        MAIN.forgetSize();
+        MAIN.placement = land.webgui.protocol.HudPlacement.FULL;
     }
 
     public static void onGuiOpened() {
@@ -213,8 +241,8 @@ public final class WebHudOverlay {
             restoreHudAfterGuiClose = hudVisible;
         }
         hudInteractive = false;
-        lastPixelW = -1;
-        lastPixelH = -1;
+        hovered = null;
+        MAIN.forgetSize();
         Minecraft c = Minecraft.getInstance();
         if (cursorUnlockedForWebHud && c != null) {
             c.mouseHandler.grabMouse();
@@ -230,8 +258,7 @@ public final class WebHudOverlay {
         if (WebSession.mode() == WebSession.Mode.HUD_OVERLAY && WebSession.browser() != null) {
             hudVisible = true;
             hudInteractive = false;
-            lastPixelW = -1;
-            lastPixelH = -1;
+            MAIN.forgetSize();
             resizeBrowser(client);
         }
     }
@@ -300,59 +327,89 @@ public final class WebHudOverlay {
         GuiGraphics context = event.getGuiGraphics();
     //? }*/
     //? }
-        if (!hudVisible) {
-            return;
-        }
-        WebBrowser browser = WebSession.hudBrowser();
-        if (browser == null) {
-            return;
-        }
         Minecraft client = Minecraft.getInstance();
-
-        resizeBrowser(client);
-
-        if (!hudPageReady) {
-            return;
+        for (Target target : visible(client)) {
+            WebBrowser browser = target.browser();
+            HudLayers.Frame frame = target.frame();
+            if (!frame.pageReady || !browser.isTextureReady()) {
+                continue;
+            }
+            //? if >=1.21.5 {
+            net.minecraft.resources.Identifier tex = browser.getTextureIdentifier();
+            //? } else {
+            /*net.minecraft.resources.ResourceLocation tex = browser.getTextureIdentifier();
+            *///? }
+            if (tex == null) {
+                continue;
+            }
+            //? if >=1.21.5 {
+            context.blit(land.webgui.compat.Pipelines.GUI_TEXTURED, tex, frame.x, frame.y, 0f, 0f,
+                    frame.width, frame.height, frame.width, frame.height);
+            //? } else {
+            /*context.blit(tex, frame.x, frame.y, 0f, 0f, frame.width, frame.height, frame.width, frame.height);
+            *///? }
+            // Only while the HUD holds the mouse, or a player looking around gets the page's cursor.
+            //? if >26.2 {
+            /*if (hudInteractive && browser == hovered) {
+                browser.requestCursor(context);
+            }
+            *///? }
         }
-        if (!browser.isTextureReady()) return;
-        //? if >=1.21.5 {
-        net.minecraft.resources.Identifier tex = browser.getTextureIdentifier();
-        //? } else {
-        /*net.minecraft.resources.ResourceLocation tex = browser.getTextureIdentifier();
-        *///? }
-        if (tex == null) return;
-        int sw = client.getWindow().getGuiScaledWidth();
-        int sh = client.getWindow().getGuiScaledHeight();
-        //? if >=1.21.5 {
-        context.blit(land.webgui.compat.Pipelines.GUI_TEXTURED, tex, 0, 0, 0f, 0f, sw, sh, sw, sh);
-        //? } else {
-        /*context.blit(tex, 0, 0, 0f, 0f, sw, sh, sw, sh);
-        *///? }
-        // Only while the HUD holds the mouse, or a player looking around gets the page's cursor.
-        //? if >26.2 {
-        /*if (hudInteractive) {
-            browser.requestCursor(context);
-        }
-        *///? }
     }
 
-    public static boolean containsMouse(double mouseX, double mouseY, Minecraft client) {
-        if (!hudVisible) {
-            return false;
+    /**
+     * The HUD pages on screen, laid out for the current window, bottom first: by z, and by
+     * opening order within one z. The main layer only while it is shown.
+     */
+    static java.util.List<Target> visible(Minecraft client) {
+        java.util.List<Target> out = new java.util.ArrayList<>();
+        WebBrowser main = WebSession.hudBrowser();
+        if (hudVisible && main != null) {
+            MAIN.pageReady = hudPageReady;
+            MAIN.layout(client, main);
+            out.add(new Target(main, MAIN));
         }
-        int sw = client.getWindow().getGuiScaledWidth();
-        int sh = client.getWindow().getGuiScaledHeight();
-        return mouseX >= 0 && mouseY >= 0 && mouseX < sw && mouseY < sh;
+        for (HudLayers.Layer layer : HudLayers.all()) {
+            layer.frame.layout(client, layer.browser);
+            out.add(new Target(layer.browser, layer.frame));
+        }
+        out.sort(java.util.Comparator.comparingInt((Target t) -> t.frame().placement.z())
+                .thenComparingLong(t -> t.frame().order));
+        return out;
     }
 
-    public static int toBrowserLocalX(double mouseX, Minecraft client) {
-        int sw = client.getWindow().getGuiScaledWidth();
-        return (int) Math.round(mouseX * browserViewSize(client)[0] / (double) Math.max(1, sw));
+    /**
+     * The topmost HUD page under the mouse, in GUI units, that can take input: the main layer
+     * only while it is the session's page rather than parked behind a full-screen one. Null when
+     * there is none. Remembers it as the one whose cursor shows.
+     */
+    public static Target targetAt(double mouseX, double mouseY, Minecraft client) {
+        java.util.List<Target> all = visible(client);
+        for (int i = all.size() - 1; i >= 0; i--) {
+            Target t = all.get(i);
+            if (t.frame() == MAIN && WebSession.mode() != WebSession.Mode.HUD_OVERLAY) {
+                continue;
+            }
+            if (t.frame().contains(mouseX, mouseY)) {
+                hovered = t.browser();
+                return t;
+            }
+        }
+        hovered = null;
+        return null;
     }
 
-    public static int toBrowserLocalY(double mouseY, Minecraft client) {
-        int sh = client.getWindow().getGuiScaledHeight();
-        return (int) Math.round(mouseY * browserViewSize(client)[1] / (double) Math.max(1, sh));
+    /** A point in GUI units, in the target's browser pixels. */
+    public static int localX(Target target, double mouseX, Minecraft client) {
+        return (int) Math.round((mouseX - target.frame().x) * guiScale(client));
+    }
+
+    public static int localY(Target target, double mouseY, Minecraft client) {
+        return (int) Math.round((mouseY - target.frame().y) * guiScale(client));
+    }
+
+    private static int guiScale(Minecraft client) {
+        return Math.max(1, (int) Math.round(client.getWindow().getGuiScale()));
     }
 
     static void resizeBrowser(Minecraft client) {
@@ -360,22 +417,7 @@ public final class WebHudOverlay {
         if (browser == null) {
             return;
         }
-        int[] size = browserViewSize(client);
-        int pxW = size[0];
-        int pxH = size[1];
-        if (pxW != lastPixelW || pxH != lastPixelH) {
-            browser.resize(pxW, pxH);
-            WebViewLayout.applyZoom(browser);
-            lastPixelW = pxW;
-            lastPixelH = pxH;
-        }
-    }
-
-    // Browser view size = the GUI's size in physical px; page zoom keeps the CSS viewport logical.
-    private static int[] browserViewSize(Minecraft client) {
-        var window = client.getWindow();
-        return WebViewLayout.browserSize(
-                window.getGuiScaledWidth(), window.getGuiScaledHeight(), window.getGuiScale());
+        MAIN.layout(client, browser);
     }
 
     private static void notifyMcefMissing(Minecraft client) {

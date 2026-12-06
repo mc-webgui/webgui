@@ -98,7 +98,8 @@ Restart the server and join to test.
 
 ```
 /webgui gui <targets> <url>   — open a full-screen GUI for players
-/webgui hud <targets> <url>   — open a HUD overlay for players
+/webgui hud <targets> <url> [layer] [x y width height [z]]   — open a HUD overlay, or a named HUD layer
+/webgui hud <targets> close [layer]                        — close the HUD, or one layer
 /webgui screen here <id> <width> <height> <url>   — hang a page on the block you look at
 /webgui screen interactive <id> false              — let clicks pass through a screen to the world
 ```

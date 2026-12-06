@@ -15,7 +15,7 @@ Join **`play.webgui.space`** with WebGUI installed and see it at work: a journey
 * **Server shops** that look like an online store, with images, search and a cart
 * **Quest journals and codexes** with real typography and layout
 * **Live maps** — Leaflet or your own canvas, following the player as they walk
-* **HUD overlays** — team scores, timers, health bars, a minimap, drawn over the world
+* **HUD overlays** — team scores, timers, health bars, a minimap, drawn over the world; several at once, each in its own corner
 * **Admin panels** for staff, with the same dashboard you already run in a browser
 * **Custom death screens** that say who killed you and let you respawn
 * **Launch menus** and lobby screens with your server's own branding

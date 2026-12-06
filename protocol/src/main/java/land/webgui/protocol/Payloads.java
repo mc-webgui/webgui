@@ -4,6 +4,8 @@ import static land.webgui.protocol.Protocol.ASSET_CHUNK_BYTES;
 import static land.webgui.protocol.Protocol.MAX_ASSET_PATH_LENGTH;
 import static land.webgui.protocol.Protocol.MAX_EVENT_DATA_LENGTH;
 import static land.webgui.protocol.Protocol.MAX_EVENT_NAME_LENGTH;
+import static land.webgui.protocol.Protocol.MAX_HUD_LAYER_LENGTH;
+import static land.webgui.protocol.Protocol.MAX_HUD_REGION_LENGTH;
 import static land.webgui.protocol.Protocol.MAX_MANIFEST_LENGTH;
 import static land.webgui.protocol.Protocol.MAX_URL_LENGTH;
 import static land.webgui.protocol.Protocol.MAX_VERSION_LENGTH;
@@ -179,6 +181,26 @@ public final class Payloads {
             Wire.Reader r = new Wire.Reader(data);
             AssetChunk p = new AssetChunk(r.string(MAX_ASSET_PATH_LENGTH), r.varInt(), r.varInt(),
                     r.byteArray(ASSET_CHUNK_BYTES));
+            r.end();
+            return p;
+        }
+    }
+
+    /**
+     * S2C on {@link Protocol.Channel#HUD_LAYER}: open {@code url} in the HUD layer {@code layer},
+     * drawn over the layers with a lower {@code z}, in {@code region} ({@link HudPlacement}'s
+     * {@code x y width height}, empty for the whole screen). An empty {@code url} closes the layer.
+     */
+    public record HudLayer(String layer, String url, int z, String region) {
+        public byte[] encode() {
+            return new Wire.Writer().string(layer, MAX_HUD_LAYER_LENGTH).string(url, MAX_URL_LENGTH).varInt(z)
+                    .string(region, MAX_HUD_REGION_LENGTH).bytes();
+        }
+
+        public static HudLayer decode(byte[] data) {
+            Wire.Reader r = new Wire.Reader(data);
+            HudLayer p = new HudLayer(r.string(MAX_HUD_LAYER_LENGTH), r.string(MAX_URL_LENGTH), r.varInt(),
+                    r.string(MAX_HUD_REGION_LENGTH));
             r.end();
             return p;
         }

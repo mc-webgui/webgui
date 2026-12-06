@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import land.webgui.protocol.HudCommand;
 import land.webgui.protocol.Protocol;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -26,7 +27,8 @@ import org.bukkit.entity.Player;
  *
  * <pre>
  * /webgui gui &lt;targets&gt; &lt;url&gt;
- * /webgui hud &lt;targets&gt; &lt;url&gt;
+ * /webgui hud &lt;targets&gt; &lt;url&gt; [layer] [x y width height [z]]
+ * /webgui hud &lt;targets&gt; close [layer]
  * /webgui emit &lt;targets&gt; &lt;event&gt; &lt;json&gt;
  * /webgui toast &lt;targets&gt; &lt;title&gt; [description]   (a title with spaces goes in quotes)
  * /webgui bind entity &lt;entities&gt; &lt;url&gt; [cancel_interaction]
@@ -76,11 +78,22 @@ final class Commands implements TabExecutor {
             return true;
         }
         switch (sub) {
-            case "gui", "hud" -> {
+            case "gui" -> {
                 if (args.length < 3) {
                     return false;
                 }
                 open(sender, sub, args[1], String.join(" ", Arrays.copyOfRange(args, 2, args.length)));
+            }
+            case "hud" -> {
+                if (args.length < 3) {
+                    return false;
+                }
+                String rest = String.join(" ", Arrays.copyOfRange(args, 3, args.length));
+                if (args[2].equalsIgnoreCase("close")) {
+                    closeHud(sender, args[1], rest);
+                } else {
+                    openHud(sender, args[1], String.join(" ", Arrays.copyOfRange(args, 2, args.length)));
+                }
             }
             case "emit" -> {
                 if (args.length < 4) {
@@ -157,6 +170,70 @@ final class Commands implements TabExecutor {
         sender.sendMessage(Component.text((mode.equals("gui") ? "Web GUI" : "Web HUD") + " → " + sent + " player(s)",
                 NamedTextColor.GREEN));
         reportWithout(sender, without);
+    }
+
+    private void openHud(CommandSender sender, String selector, String text) {
+        HudCommand hud;
+        try {
+            hud = HudCommand.parse(text);
+        } catch (IllegalArgumentException e) {
+            sender.sendMessage(Component.text(e.getMessage(), NamedTextColor.RED));
+            return;
+        }
+        List<Player> players = players(sender, selector);
+        if (players == null) {
+            return;
+        }
+        int sent = 0;
+        List<String> without = new ArrayList<>();
+        for (Player player : players) {
+            try {
+                if (plugin.pages().openHud(player, hud.layer(), hud.url(), hud.placement())) {
+                    sent++;
+                } else {
+                    without.add(player.getName());
+                }
+            } catch (IllegalArgumentException tooLong) {
+                sender.sendMessage(Component.text("That URL is too long: a client accepts "
+                        + Protocol.MAX_URL_LENGTH + " characters, token included.", NamedTextColor.RED));
+                return;
+            }
+        }
+        reportHud(sender, "Web HUD", hud.layer(), sent, without);
+    }
+
+    private void closeHud(CommandSender sender, String selector, String text) {
+        String layer = HudCommand.closeLayer(text);
+        if (layer == null) {
+            sender.sendMessage(Component.text("Not a layer name: " + text, NamedTextColor.RED));
+            return;
+        }
+        List<Player> players = players(sender, selector);
+        if (players == null) {
+            return;
+        }
+        int sent = 0;
+        List<String> without = new ArrayList<>();
+        for (Player player : players) {
+            if (plugin.pages().closeHud(player, layer)) {
+                sent++;
+            } else {
+                without.add(player.getName());
+            }
+        }
+        reportHud(sender, "Web HUD closed", layer, sent, without);
+    }
+
+    private void reportHud(CommandSender sender, String what, String layer, int sent, List<String> without) {
+        boolean main = Protocol.MAIN_HUD_LAYER.equals(layer);
+        sender.sendMessage(Component.text(what + (main ? "" : " (layer " + layer + ")") + " → " + sent + " player(s)",
+                NamedTextColor.GREEN));
+        if (main) {
+            reportWithout(sender, without);
+        } else if (!without.isEmpty()) {
+            sender.sendMessage(Component.text("Skipped, with no WebGUI or one without HUD layers (before 2.11.0): "
+                    + String.join(", ", without), NamedTextColor.YELLOW));
+        }
     }
 
     private void emit(CommandSender sender, String selector, String event, String json) {
@@ -523,8 +600,14 @@ final class Commands implements TabExecutor {
             Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
             return filter(options, args[1]);
         }
-        if (args.length == 3 && (sub.equals("gui") || sub.equals("hud"))) {
+        if (args.length == 3 && sub.equals("gui")) {
             return filter(List.of("https://", "webgui://"), args[2]);
+        }
+        if (args.length == 3 && sub.equals("hud")) {
+            return filter(List.of("https://", "webgui://", "close"), args[2]);
+        }
+        if (args.length == 4 && sub.equals("hud")) {
+            return filter(List.of(Protocol.MAIN_HUD_LAYER), args[3]);
         }
         return List.of();
     }
